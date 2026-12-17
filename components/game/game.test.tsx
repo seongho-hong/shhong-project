@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { Board } from "@/components/game/board";
+import { BoardScreen } from "@/components/game/board-screen";
 import { ResultScreen } from "@/components/game/result-screen";
 import { StartScreen } from "@/components/game/start-screen";
 
@@ -31,14 +32,14 @@ beforeEach(() => {
 });
 
 describe("시작 화면", () => {
-  test("제목, 규칙 5칸, 이름 입력칸, 시작 버튼, 순위 미리보기가 보인다", async () => {
-    fetchBoard.mockResolvedValue(board([["정시퇴근러", 4870]]));
+  test("한 화면에 제목, 규칙 아이콘 5개, 이름 입력칸, 시작 버튼, 순위 버튼이 보인다", () => {
     render(<StartScreen name="" onNameChange={() => {}} onStart={() => {}} onBoard={() => {}} />);
     expect(screen.getByRole("heading", { level: 1, name: "김대리의 대탈출" })).toBeInTheDocument();
     expect(screen.getByTestId("showcase")).toBeInTheDocument();
     for (const t of ["차선 이동", "점프", "일하는 척", "AI 기술 습득", "60초 안에 탈출"]) expect(screen.getByText(t)).toBeInTheDocument();
     expect(screen.getByLabelText("이름")).toBeInTheDocument();
-    expect(await screen.findByText("정시퇴근러")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /전체 순위/ })).toBeInTheDocument();
+    expect(fetchBoard).not.toHaveBeenCalled();
   });
 
   test("이름이 비어 있으면 시작할 수 없고, 올바른 이름이면 시작된다", async () => {
@@ -57,11 +58,23 @@ describe("시작 화면", () => {
     expect(screen.getByRole("button", { name: "탈출 시작" })).toBeDisabled();
   });
 
-  test("순위 서버에 연결할 수 없어도 시작 화면은 그대로이고, 오류 안내와 다시 시도가 나온다", async () => {
+});
+
+describe("전체 순위 화면", () => {
+  test("상위 10명을 불러와 보여 주고, 돌아가기 버튼이 동작한다", async () => {
+    fetchBoard.mockResolvedValue(board([["정시퇴근러", 4870]]));
+    const onBack = vi.fn();
+    render(<BoardScreen name="김대리" onBack={onBack} />);
+    expect(await screen.findByText("정시퇴근러")).toBeInTheDocument();
+    expect(fetchBoard).toHaveBeenCalledWith("김대리", 10);
+    await userEvent.click(screen.getByRole("button", { name: "탈출하러 가기" }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  test("순위 서버에 연결할 수 없으면 오류 안내와 다시 시도가 나온다", async () => {
     fetchBoard.mockRejectedValueOnce(new Error("network"));
-    render(<StartScreen name="김대리" onNameChange={() => {}} onStart={() => {}} onBoard={() => {}} />);
+    render(<BoardScreen name="김대리" onBack={() => {}} />);
     expect(await screen.findByText("순위를 불러오지 못했습니다")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "탈출 시작" })).toBeEnabled();
     fetchBoard.mockResolvedValueOnce(board([["월요병", 4105]]));
     await userEvent.click(screen.getByRole("button", { name: "다시 시도" }));
     expect(await screen.findByText("월요병")).toBeInTheDocument();

@@ -29,15 +29,14 @@ export function Board({
       <Alert variant="destructive">
         <AlertTitle>순위를 불러오지 못했습니다</AlertTitle>
         <AlertDescription>
-          <p>게임은 그대로 즐길 수 있습니다. 잠시 뒤에 다시 시도해 주세요.</p>
-          <Button className="mt-3" size="sm" variant="outline" onClick={onRetry}>다시 시도</Button>
+          <Button className="mt-2" size="sm" variant="outline" onClick={onRetry}>다시 시도</Button>
         </AlertDescription>
       </Alert>
     );
   }
   const { top, me } = state.board;
   if (top.length === 0) {
-    return <p className="py-6 text-center text-sm text-muted-foreground">아직 기록이 없습니다. 첫 번째 창업가가 되어 보세요.</p>;
+    return <p className="py-6 text-center text-sm text-muted-foreground">아직 기록이 없습니다. 1등을 노려 보세요!</p>;
   }
   const mine = myName?.toLowerCase();
   return (

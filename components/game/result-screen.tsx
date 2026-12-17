@@ -3,9 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { Board, type BoardState } from "@/components/game/board";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { titleOf, type Result } from "@/lib/game/engine";
 import { fetchBoard, submitScore } from "@/lib/leaderboard";
 
@@ -18,13 +16,13 @@ export function ResultScreen({
 }: { name: string; result: Result; onAgain: () => void; onRename: () => void }) {
   const [save, setSave] = useState<Save>("saving");
   const [board, setBoard] = useState<BoardState>({ status: "loading" });
-  
+
   // 점수 저장 → 순위 조회. 실패해도 게임 결과는 그대로 보여 준다.
   const run = useCallback(async (alreadySaved: boolean) => {
     try {
       if (!alreadySaved) await submitScore(name, result.score);
       setSave("saved");
-      setBoard({ status: "ready", board: await fetchBoard(name, 10) });
+      setBoard({ status: "ready", board: await fetchBoard(name, 5) });
     } catch {
       setSave((s) => (s === "saved" ? s : "failed"));
       setBoard({ status: "error" });
@@ -44,50 +42,49 @@ export function ResultScreen({
   const myRow = ranked?.top.find((r) => r.player_name.toLowerCase() === name.toLowerCase());
   const myRank = myRow?.rank ?? ranked?.me?.rank;
 
+  const stats = [
+    { icon: "⏱️", label: result.left >= 0 ? "남은 시간" : "야근", value: `${Math.abs(result.left).toFixed(1)}초` },
+    { icon: "🚨", label: "벌칙", value: `+${result.penalty}초` },
+    { icon: "🧠", label: "보너스", value: `+${fmt(result.bonus)}` },
+    { icon: "💥", label: "걸림·부딪힘", value: `${result.hits}·${result.bumps}` },
+  ];
+
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 py-8">
-      <Card>
-        <CardHeader className="items-center text-center">
-          <CardDescription>{name}님의 창업 성적표</CardDescription>
-          <CardTitle className="font-heading text-3xl">{titleOf(result)}</CardTitle>
-          <p className="font-heading text-6xl font-extrabold tabular-nums text-primary" aria-label="점수">{fmt(result.score)}점</p>
-          {myRank && <p className="text-lg font-bold">지금 {myRank}위</p>}
-        </CardHeader>
-        <CardContent>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm md:grid-cols-4">
-            <div><dt className="text-muted-foreground">{result.left >= 0 ? "남은 시간" : "야근"}</dt><dd className="font-semibold">{Math.abs(result.left).toFixed(1)}초</dd></div>
-            <div><dt className="text-muted-foreground">벌칙 시간</dt><dd className="font-semibold">+{result.penalty}초</dd></div>
-            <div><dt className="text-muted-foreground">보너스</dt><dd className="font-semibold">+{fmt(result.bonus)}</dd></div>
-            <div><dt className="text-muted-foreground">걸림 · 부딪힘</dt><dd className="font-semibold">{result.hits} · {result.bumps}</dd></div>
+    <main className="flex h-dvh w-full flex-col items-center overflow-hidden bg-[#cfe7ee] px-4 py-4">
+      <div className="flex w-full max-w-md flex-1 flex-col justify-center gap-3 overflow-hidden">
+        {/* 성적 */}
+        <section className="flex flex-col items-center rounded-3xl border-2 border-foreground/80 bg-background px-4 py-3 text-center shadow-lg">
+          <p className="text-xs font-semibold text-muted-foreground">{name}님의 창업 성적표</p>
+          <h1 className="font-heading text-2xl font-black">{titleOf(result)}</h1>
+          <p className="font-heading text-5xl font-black tabular-nums text-primary" aria-label="점수">{fmt(result.score)}점</p>
+          {myRank && <p className="mt-0.5 rounded-full bg-amber-300 px-3 py-0.5 text-sm font-extrabold">지금 {myRank}위</p>}
+          <dl className="mt-2 grid w-full grid-cols-4 gap-1.5">
+            {stats.map((s) => (
+              <div key={s.label} className="rounded-xl bg-muted px-1 py-1">
+                <dt className="text-[10px] font-semibold text-muted-foreground"><span aria-hidden="true">{s.icon} </span>{s.label}</dt>
+                <dd className="text-sm font-extrabold tabular-nums">{s.value}</dd>
+              </div>
+            ))}
           </dl>
-        </CardContent>
-      </Card>
+        </section>
 
-      {save === "failed" && (
-        <Alert variant="destructive">
-          <AlertTitle>점수를 저장하지 못했습니다</AlertTitle>
-          <AlertDescription>
-            <p>순위 서버에 연결할 수 없었습니다. 게임 결과는 그대로입니다.</p>
-            <Button className="mt-3" size="sm" variant="outline" onClick={() => retry(false)}>다시 시도</Button>
-          </AlertDescription>
-        </Alert>
-      )}
+        {/* 순위 */}
+        <section aria-label="전체 순위" className="min-h-0 overflow-y-auto rounded-3xl border-2 border-foreground/80 bg-background px-3 py-2 shadow-lg">
+          <p className="pb-1 text-center text-sm font-extrabold">🏆 탈출 순위 TOP 5</p>
+          {save === "failed" ? (
+            <div role="alert" className="flex flex-col items-center gap-2 py-4 text-center">
+              <p className="text-sm font-bold text-destructive">점수를 저장하지 못했습니다</p>
+              <Button size="sm" variant="outline" onClick={() => retry(false)}>다시 시도</Button>
+            </div>
+          ) : (
+            <Board state={board} myName={name} limit={5} onRetry={() => retry(save === "saved")} />
+          )}
+        </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">전체 순위</CardTitle>
-          <CardDescription>같은 이름은 최고 점수 하나만 보입니다.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {save === "failed"
-            ? <p className="text-sm text-muted-foreground">저장이 끝나면 순위가 여기에 나타납니다.</p>
-            : <Board state={board} myName={name} onRetry={() => retry(save === "saved")} />}
-        </CardContent>
-      </Card>
-
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Button size="lg" className="flex-1" onClick={onAgain}>다시 하기</Button>
-        <Button size="lg" variant="outline" className="flex-1" onClick={onRename}>이름 바꾸기</Button>
+        <div className="flex gap-2">
+          <Button size="lg" className="h-12 flex-1 text-base font-extrabold" onClick={onAgain}>다시 하기</Button>
+          <Button size="lg" variant="outline" className="h-12 flex-1 border-2 border-foreground/80 bg-background text-base" onClick={onRename}>이름 바꾸기</Button>
+        </div>
       </div>
     </main>
   );

@@ -1,14 +1,13 @@
 "use client";
 
-/* 시작 화면에서 들어가는 전체 순위 화면. 이름 입력이나 플레이 없이 순위만 본다. */
+/* 시작 화면에서 들어가는 전체 순위 화면. 한 화면에 상위 10명을 보여 준다. */
 import { useEffect, useState } from "react";
 
 import { Board, type BoardState } from "@/components/game/board";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cleanName, fetchBoard } from "@/lib/leaderboard";
 
-const LIMIT = 20;
+const LIMIT = 10;
 
 export function BoardScreen({ name, onBack }: { name: string; onBack: () => void }) {
   const [board, setBoard] = useState<BoardState>({ status: "loading" });
@@ -26,17 +25,14 @@ export function BoardScreen({ name, onBack }: { name: string; onBack: () => void
   const retry = () => { setBoard({ status: "loading" }); setTries((n) => n + 1); };
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-6 md:py-10">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-xl">🏆 전체 탈출 순위</CardTitle>
-          <CardDescription>이름별 최고 점수 상위 {LIMIT}명입니다.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+    <main className="flex h-dvh w-full flex-col items-center overflow-hidden bg-[#cfe7ee] px-4 py-4">
+      <div className="flex w-full max-w-md flex-1 flex-col justify-center gap-3 overflow-hidden">
+        <h1 className="text-center font-heading text-3xl font-black [text-shadow:0_3px_0_#fff]">🏆 탈출 순위</h1>
+        <section className="min-h-0 overflow-y-auto rounded-3xl border-2 border-foreground/80 bg-background px-3 py-2 shadow-lg">
           <Board state={board} myName={mine} limit={LIMIT} onRetry={retry} />
-          <Button size="lg" onClick={onBack}>탈출하러 가기</Button>
-        </CardContent>
-      </Card>
+        </section>
+        <Button size="lg" className="h-12 text-base font-extrabold" onClick={onBack}>탈출하러 가기</Button>
+      </div>
     </main>
   );
 }

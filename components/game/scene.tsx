@@ -789,8 +789,15 @@ export function BossCam({ game }: { game: GameState }) {
 function ShowcaseRig() {
   useFrame((s) => {
     const t = s.clock.elapsedTime;
-    s.camera.position.set(Math.sin(t * 0.5) * 3.2, 5.2, -9 + Math.cos(t * 0.5) * 1.2);
-    s.camera.lookAt(0.8, 2.8, 5);
+    // 세로로 긴 화면에서는 좌우가 잘리지 않게 카메라를 비율만큼 뒤로 뺀다
+    const k = Math.max(1, 1.6 / (s.size.width / s.size.height));
+    const tx = 0.8, ty = 2.8, tz = 5;
+    s.camera.position.set(
+      tx + (Math.sin(t * 0.5) * 3.2 - tx) * k,
+      ty + (5.2 - ty) * k,
+      tz + (-9 + Math.cos(t * 0.5) * 1.2 - tz) * k,
+    );
+    s.camera.lookAt(tx, ty, tz);
   });
   return null;
 }
