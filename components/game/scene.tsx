@@ -815,20 +815,19 @@ function Player({ game }: { game: GameState }) {
   useFrame((_, dt) => {
     const g = game;
     if (!ref.current) return;
-    let z = g.p;
     let y = g.y;
+    let turn = 0;
     if (g.won) {
-      // 퇴근 연출: 문을 향해 달려 나가고, 문 앞에서 환호한다
-      const run = Math.min(g.endT, 1.5);
-      z = g.p + run * 10;
-      y = g.endT > 1.5 ? Math.abs(Math.sin((g.endT - 1.5) * 6)) * 0.9 : 0;
+      // 창업 연출: 문이 열리면 돌아서서 카메라를 보고 펄쩍펄쩍 뛰며 환호한다
+      turn = Math.min(1, Math.max(0, (g.endT - 0.4) / 0.35)) * Math.PI;
+      y = g.endT > 0.75 ? Math.abs(Math.sin((g.endT - 0.75) * 6)) * 1.1 : 0;
     }
-    ref.current.position.set(g.x, y, z);
-    ref.current.rotation.y = g.won && g.endT > 1.6 ? Math.PI : 0;
-    anim.current.speed = g.won ? (g.endT < 1.5 ? 12 : 0) : g.speed;
+    ref.current.position.set(g.x, y, g.p);
+    ref.current.rotation.y = turn;
+    anim.current.speed = g.won ? 0 : g.speed;
     anim.current.hiding = g.hiding;
     anim.current.stumble = g.stumbleT > 0 || g.mode === "caught";
-    anim.current.cheer = g.won && g.endT > 1.5;
+    anim.current.cheer = g.won && g.endT > 0.75;
     anim.current.phase += dt * (6 + anim.current.speed * 0.55);
   });
   return (
@@ -866,9 +865,10 @@ function Confetti({ game }: { game: GameState }) {
     if (!mesh.current) return;
     mesh.current.visible = g.won;
     if (!g.won) return;
-    const t = Math.max(0, g.endT - 1.2);
+    const t = Math.max(0, g.endT - 0.6);
     parts.forEach((p, i) => {
-      dummy.position.set(p.vx * t * 0.8, 3 + p.vy * t - 9 * t * t, g.p + 12 + p.vz * t * 0.8);
+      // 문 앞에서 카메라 쪽으로 터져 나와 플레이어 주위에 흩날린다
+      dummy.position.set(p.vx * t * 0.8, 4 + p.vy * t - 9 * t * t, g.p - 1.5 - Math.abs(p.vz) * t * 0.6);
       if (dummy.position.y < 0.05) dummy.position.y = 0.05;
       dummy.rotation.set(t * p.spin, t * p.spin * 0.7, 0);
       dummy.scale.setScalar(t > 0 ? 1 : 0);
@@ -893,15 +893,18 @@ function Rig({ game, shakeRef }: { game: GameState; shakeRef: MutableRefObject<n
     const sx = (Math.random() - 0.5) * shakeRef.current * 0.6;
     const sy = (Math.random() - 0.5) * shakeRef.current * 0.4;
     const px = g.x;
-    let pz = g.p;
-    if (g.won) pz = g.p + Math.min(g.endT, 1.5) * 10;
+    const pz = g.p;
+    // 창업 연출에서는 카메라가 다가가 낮아지고, 돌아선 플레이어 얼굴을 비춘다
+    const k = g.won ? Math.min(1, g.endT / 0.9) : 0;
+    const ease = k * k * (3 - 2 * k);
     const tx = px * 0.55 + sx;
-    const ty = 6.4 + g.y * 0.35 + sy;
-    const tz = pz - 9.6;
+    const ty = 6.4 + g.y * 0.35 + sy - ease * 1.6;
+    const tz = pz - 9.6 + ease * 1.2;
     cam.position.x += (tx - cam.position.x) * Math.min(1, dt * 8);
     cam.position.y += (ty - cam.position.y) * Math.min(1, dt * 8);
     cam.position.z = tz;
-    cam.lookAt(px * 0.3, 1.6, pz + 16);
+    // 바라보는 점을 높여 캐릭터가 화면 아래쪽에 서게 하고, 위쪽은 축하 문구 자리로 비운다
+    cam.lookAt(px * 0.3, 1.6 + ease * 3.2, pz + 16 * (1 - ease) + ease * 1.5);
     cam.rotateZ((px - cam.position.x) * 0.02);
     const fov = 60 + Math.min(g.speed, 24) * 0.45 + (g.boostT > 0 ? 6 : 0);
     if (Math.abs(cam.fov - fov) > 0.05) {

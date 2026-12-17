@@ -7,7 +7,8 @@ export const TUNE = {
   MERCY_HITS: 3, // 이 횟수 이상 걸리면 예고를 늘려 준다
   MERCY_WARN: 0.4,
   TIME_LIMIT: 60, // 기준 시간(초). 넘겨도 끝나지 않고 야근으로 이어진다.
-  LENGTH: 260, // 출구까지 거리
+  LENGTH: 260, // 장애물이 놓이는 복도 끝. 여기부터는 가운데 차선으로 모여 문으로 간다.
+  DOOR: 272.5, // 출구 문 바로 앞. 여기에 닿아야 탈출 성공이다.
   SPEED: 15, // 달리는 속도(거리/초): 쉬지 않고 달리면 약 17초
   ACCEL: 70,
   JUMP_V: 13.5,
@@ -322,7 +323,8 @@ export function step(g: GameState, dt: number, input: Input): GameEvent[] {
     g.y += g.vy * dt;
     if (g.y <= 0) { g.y = 0; g.vy = 0; ev.push({ type: "sfx", name: "land" }); }
   }
-  // 좌우
+  // 좌우. 복도 끝을 지나면 문이 있는 가운데 차선으로 모인다.
+  if (g.p >= TUNE.LENGTH - 2) g.lane = 1;
   g.x += (LANES[g.lane] - g.x) * Math.min(1, dt * 14);
 
   // 전진: 일하는 척, 비틀거림 중에는 멈춘다
@@ -403,8 +405,8 @@ export function step(g: GameState, dt: number, input: Input): GameEvent[] {
   }
 
   // 도착
-  if (g.p >= TUNE.LENGTH - 2) {
-    g.p = TUNE.LENGTH - 2;
+  if (g.p >= TUNE.DOOR) {
+    g.p = TUNE.DOOR;
     g.mode = "done";
     g.won = true;
     g.endT = 0;

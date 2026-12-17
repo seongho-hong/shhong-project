@@ -4,6 +4,21 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* 김대리의 대탈출: 창업 성공 연출 */
+@keyframes oeg-fall {
+  from { transform: translateY(-12vh) rotate(0deg); }
+  to { transform: translateY(112vh) rotate(540deg); }
+}
+@keyframes oeg-fly {
+  from { transform: translate(-15vw, 70vh) rotate(45deg); }
+  to { transform: translate(115vw, -30vh) rotate(45deg); }
+}
+@keyframes oeg-stamp {
+  0% { transform: scale(3) rotate(-12deg); opacity: 0; }
+  60% { transform: scale(0.9) rotate(-12deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-12deg); opacity: 1; }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
