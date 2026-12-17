@@ -1,0 +1,65 @@
+/* 점수 저장과 전체 순위. Supabase의 scores 테이블과 leaderboard 뷰를 쓴다.
+   로그인이 없으므로 publishable key만 사용한다(읽기와 추가만 허용된 테이블). */
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+export interface BoardRow {
+  player_name: string;
+  best_score: number;
+}
+export interface BoardView {
+  top: (BoardRow & { rank: number })[];
+  me: { rank: number; name: string; score: number } | null;
+}
+
+export const NAME_MAX = 12;
+
+let client: SupabaseClient | null = null;
+function db(): SupabaseClient {
+  if (client) return client;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) throw new Error("Supabase 환경 변수가 없습니다");
+  client = createClient(url, key, { auth: { persistSession: false } });
+  return client;
+}
+
+/** 앞뒤 공백을 지운 1~12자 이름만 허용한다. 유효하지 않으면 null. */
+export function cleanName(raw: string): string | null {
+  const v = raw.trim();
+  return v.length >= 1 && v.length <= NAME_MAX ? v : null;
+}
+
+export async function submitScore(name: string, score: number): Promise<void> {
+  const player_name = cleanName(name);
+  if (!player_name) throw new Error("이름이 올바르지 않습니다");
+  const { error } = await db().from("scores").insert({ player_name, score: Math.max(0, Math.round(score)) });
+  if (error) throw new Error(error.message);
+}
+
+/** 상위 limit명과, 내가 그 밖이면 내 순위를 함께 돌려준다. */
+export async function fetchBoard(myName?: string, limit = 10): Promise<BoardView> {
+  const { data, error } = await db()
+    .from("leaderboard")
+    .select("player_name,best_score")
+    .order("best_score", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  const top = (data as BoardRow[]).map((r, i) => ({ ...r, rank: i + 1 }));
+  let me: BoardView["me"] = null;
+  const mine = myName ? cleanName(myName) : null;
+  if (mine && !top.some((r) => r.player_name.toLowerCase() === mine.toLowerCase())) {
+    const { data: row } = await db()
+      .from("leaderboard")
+      .select("player_name,best_score")
+      .ilike("player_name", mine.replace(/[%_\\]/g, "\\$&"))
+      .maybeSingle();
+    if (row) {
+      const { count } = await db()
+        .from("leaderboard")
+        .select("player_name", { count: "exact", head: true })
+        .gt("best_score", (row as BoardRow).best_score);
+      me = { rank: (count ?? 0) + 1, name: (row as BoardRow).player_name, score: (row as BoardRow).best_score };
+    }
+  }
+  return { top, me };
+}
