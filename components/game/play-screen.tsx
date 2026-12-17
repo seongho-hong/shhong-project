@@ -105,8 +105,8 @@ export function PlayScreen({
       if (game.won) { if (!e.repeat) exit(); return; }
       if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
       if (e.repeat) return;
-      if (e.code === "ArrowLeft" || e.code === "KeyA") { start(); moveLane(game, -1); }
-      else if (e.code === "ArrowRight" || e.code === "KeyD") { start(); moveLane(game, 1); }
+      if (e.code === "ArrowLeft" || e.code === "KeyA") { start(); moveLane(game, 1); }
+      else if (e.code === "ArrowRight" || e.code === "KeyD") { start(); moveLane(game, -1); }
       else if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") { start(); jump(game); }
       else if (e.code === "ArrowDown" || e.code === "KeyS") setHide(true);
     };
@@ -145,7 +145,7 @@ export function PlayScreen({
         if (game.won) { exit(); return; }
         const dx = e.clientX - s.x;
         const dy = e.clientY - s.y;
-        if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) { start(); moveLane(game, dx > 0 ? 1 : -1); }
+        if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) { start(); moveLane(game, dx > 0 ? -1 : 1); }
         else if (Math.abs(dx) < 20 && Math.abs(dy) < 20) { start(); jump(game); }
       }}
     >
