@@ -7,6 +7,7 @@ import { PlayScreen } from "@/components/game/play-screen";
 import { ResultScreen } from "@/components/game/result-screen";
 import { StartScreen } from "@/components/game/start-screen";
 import type { Result } from "@/lib/game/engine";
+import { STARTUPS, pickStartup, type Startup } from "@/lib/game/startup";
 import { cleanName } from "@/lib/leaderboard";
 
 type Screen = "start" | "play" | "result" | "board";
@@ -17,6 +18,7 @@ export function Game() {
   const [name, setName] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [round, setRound] = useState(0);
+  const [startup, setStartup] = useState<Startup>(STARTUPS[0]);
   const resultRef = useRef<Result | null>(null);
 
   // 같은 브라우저에서는 마지막으로 쓴 이름을 미리 채운다.
@@ -34,6 +36,7 @@ export function Game() {
     setName(clean);
     resultRef.current = null;
     setResult(null);
+    setStartup(pickStartup());
     setRound((n) => n + 1);
     setScreen("play");
   }, [name]);
@@ -42,6 +45,7 @@ export function Game() {
     return (
       <PlayScreen
         key={round}
+        startup={startup}
         onResult={(r) => { resultRef.current = r; setResult(r); }}
         onExit={() => setScreen("result")}
       />
@@ -51,6 +55,7 @@ export function Game() {
     return (
       <ResultScreen
         key={round}
+        startup={startup}
         name={cleanName(name) ?? name}
         result={result}
         onAgain={() => begin()}

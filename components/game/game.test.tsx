@@ -6,6 +6,7 @@ import { Board } from "@/components/game/board";
 import { BoardScreen } from "@/components/game/board-screen";
 import { ResultScreen } from "@/components/game/result-screen";
 import { StartScreen } from "@/components/game/start-screen";
+import { STARTUPS } from "@/lib/game/startup";
 
 // 3D 장면은 WebGL이 필요하므로 테스트에서는 자리 표시자로 바꾼다.
 vi.mock("@/components/game/scene-lazy", () => ({
@@ -162,6 +163,20 @@ describe("결과 화면", () => {
     await userEvent.click(screen.getByRole("button", { name: "아이디 바꾸기" }));
     expect(onAgain).toHaveBeenCalled();
     expect(onRename).toHaveBeenCalled();
+  });
+
+  test("이번 판에 창업한 회사가 보이고, 자랑하기를 누르면 점수와 순위가 담긴 공유 문구가 복사된다", async () => {
+    const user = userEvent.setup();
+    submitScore.mockResolvedValue(undefined);
+    fetchBoard.mockResolvedValue(board([["정시퇴근러", 4870], ["김대리", 4310]]));
+    const startup = STARTUPS[3];
+    render(<ResultScreen name="김대리" result={result} startup={startup} onAgain={() => {}} onRename={() => {}} />);
+    expect(screen.getByText(new RegExp(startup.company.replace(/[()]/g, "\\$&")))).toBeInTheDocument();
+    expect(await screen.findByText("지금 2위")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /자랑하기/ }));
+    const copied = await navigator.clipboard.readText();
+    for (const part of [startup.company, "4,310점", "2위", "김대리의 대탈출"]) expect(copied).toContain(part);
+    expect(await screen.findByText(/복사했습니다/)).toBeInTheDocument();
   });
 });
 
