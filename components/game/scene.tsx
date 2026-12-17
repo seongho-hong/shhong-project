@@ -1029,7 +1029,7 @@ function ShowcaseCast() {
     </group>
   );
 }
-/* 시작 화면을 채우는 소품: LG 가전, 떠다니는 AI 스킬 카드와 GPU, 출구 문, 포스터 */
+/* 시작 화면을 채우는 소품: 가전제품, 떠다니는 AI 스킬 카드와 GPU, 출구 문, 포스터 */
 const SHOW_CARDS = [
   { pos: [-5.2, 4.2, 6] as const, label: "Claude", kind: "skill" as const },
   { pos: [2.6, 5.2, 3] as const, label: "MCP", kind: "skill" as const },
