@@ -134,10 +134,10 @@ describe("팀장", () => {
 });
 
 describe("장애물, 선배, 아이템", () => {
-  test("낮은 가전(코드제로)은 점프로 넘고, 안 넘으면 비틀거리며 콤보가 끊긴다", () => {
+  test("낮은 가전(청소기)은 점프로 넘고, 안 넘으면 비틀거리며 콤보가 끊긴다", () => {
     const g = freshRun();
     g.combo = 5;
-    g.obs = [{ z: 10, z0: 10, lane: g.lane, type: "cordzero", hit: false }];
+    g.obs = [{ z: 10, z0: 10, lane: g.lane, type: "vacuum", hit: false }];
     g.p = 9;
     step(g, 1 / 60, { hide: false });
     expect(g.stumbleT).toBeGreaterThan(0);
@@ -145,7 +145,7 @@ describe("장애물, 선배, 아이템", () => {
     expect(g.bumps).toBe(1);
 
     const h = freshRun();
-    h.obs = [{ z: 10, z0: 10, lane: h.lane, type: "cordzero", hit: false }];
+    h.obs = [{ z: 10, z0: 10, lane: h.lane, type: "vacuum", hit: false }];
     h.p = 6;
     h.speed = TUNE.SPEED;
     jump(h);

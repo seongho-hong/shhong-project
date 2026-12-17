@@ -501,7 +501,7 @@ function ExitDoor({ game }: { game: GameState }) {
 /* ───────── 장애물, 아이템 ───────── */
 function ApplianceModel({ type }: { type: ObstacleType }) {
   switch (type) {
-    case "cordzero": // 코드제로 청소기: 눕혀 놓은 스틱형(낮음)
+    case "vacuum": // 청소기: 눕혀 놓은 스틱형(낮음)
       return (
         <group>
           <mesh position={[0, 0.35, 0.2]}><boxGeometry args={[2.0, 0.5, 1.1]} /><Toon color="#b0bec5" /></mesh>
@@ -510,7 +510,7 @@ function ApplianceModel({ type }: { type: ObstacleType }) {
           <mesh position={[-0.7, 1.7, 0]}><sphereGeometry args={[0.2, 10, 10]} /><meshBasicMaterial color="#ff5252" /></mesh>
         </group>
       );
-    case "standbyme": // 스탠바이미: 바퀴 달린 이동식 스크린(낮음)
+    case "screen": // 모니터: 바퀴 달린 스크린(낮음)
       return (
         <group>
           <mesh position={[0, 0.2, 0]}><boxGeometry args={[1.8, 0.2, 1.2]} /><Toon color="#eceff1" /></mesh>
@@ -519,7 +519,7 @@ function ApplianceModel({ type }: { type: ObstacleType }) {
           <mesh position={[0, 1.0, 0.07]}><boxGeometry args={[2.1, 0.9, 0.04]} /><meshBasicMaterial color="#ff8a65" /></mesh>
         </group>
       );
-    case "tv": // 올레드 TV
+    case "tv": // TV
       return (
         <group>
           <mesh position={[0, 0.7, 0]}><boxGeometry args={[3.0, 1.4, 1.2]} /><Toon color="#8d6e63" /></mesh>
@@ -530,7 +530,7 @@ function ApplianceModel({ type }: { type: ObstacleType }) {
           <mesh position={[0, 3.7, 0]}><boxGeometry args={[0.2, 0.5, 0.2]} /><Toon color="#111418" /></mesh>
         </group>
       );
-    case "fridge": // 디오스 냉장고
+    case "fridge": // 냉장고
       return (
         <group>
           <mesh position={[0, 1.9, 0]}><boxGeometry args={[2.7, 3.8, 2.1]} /><Toon color="#cfd8dc" /></mesh>
@@ -540,7 +540,7 @@ function ApplianceModel({ type }: { type: ObstacleType }) {
           <mesh position={[0, 3.2, 1.08]}><boxGeometry args={[0.9, 0.45, 0.04]} /><meshBasicMaterial color="#80deea" /></mesh>
         </group>
       );
-    case "washer": // 워시타워: 세탁기 위에 건조기
+    case "washer": // 세탁기: 위에 건조기를 얹은 형태
       return (
         <group>
           <mesh position={[0, 1.8, 0]}><boxGeometry args={[2.5, 3.6, 2.1]} /><Toon color="#eceff1" /></mesh>
@@ -551,7 +551,7 @@ function ApplianceModel({ type }: { type: ObstacleType }) {
           <mesh position={[0, 3.45, 1.07]}><boxGeometry args={[1.6, 0.2, 0.04]} /><meshBasicMaterial color="#ffd54f" /></mesh>
         </group>
       );
-    default: // 스타일러: 유리문 안에 옷이 걸린 키 큰 옷장
+    default: // 옷장: 유리문 안에 옷이 걸린 키 큰 형태
       return (
         <group>
           <mesh position={[0, 1.85, 0]}><boxGeometry args={[2.1, 3.7, 1.6]} /><Toon color="#e0e0e0" /></mesh>
@@ -1052,7 +1052,7 @@ function ShowcaseProps() {
       <group position={[-8.5, 0, 12]} rotation={[0, 0.35, 0]}><Outlined width={0.06}><ApplianceModel type="tv" /></Outlined></group>
       <group position={[10.5, 0, 16]} rotation={[0, -0.3, 0]}><Outlined width={0.06}><ApplianceModel type="fridge" /></Outlined></group>
       <group position={[-12.5, 0, 19]} rotation={[0, 0.25, 0]}><Outlined width={0.06}><ApplianceModel type="washer" /></Outlined></group>
-      <group position={[1.6, 0, 4.5]} rotation={[0, -0.4, 0]}><Outlined width={0.06}><ApplianceModel type="cordzero" /></Outlined></group>
+      <group position={[1.6, 0, 4.5]} rotation={[0, -0.4, 0]}><Outlined width={0.06}><ApplianceModel type="vacuum" /></Outlined></group>
       {/* 떠다니는 스킬 카드와 GPU */}
       {SHOW_CARDS.map((c, i) => (
         <group key={c.label} ref={(el) => { cards.current[i] = el; }} position={[c.pos[0], c.pos[1], c.pos[2]]} scale={1.3}>

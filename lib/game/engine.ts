@@ -67,10 +67,10 @@ export type SfxName =
   | "hide" | "near" | "caught" | "fake" | "fanfare" | "door" | "senior" | "sad";
 
 /** 가전제품 장애물. 낮은 것은 점프로 넘고, 높은 것은 차선을 바꿔 피한다. */
-export type ObstacleType = "cordzero" | "standbyme" | "tv" | "fridge" | "washer" | "styler";
-export const LOW_OBSTACLES: readonly ObstacleType[] = ["cordzero", "standbyme"];
+export type ObstacleType = "vacuum" | "screen" | "tv" | "fridge" | "washer" | "closet";
+export const LOW_OBSTACLES: readonly ObstacleType[] = ["vacuum", "screen"];
 export const OBSTACLE_NAME: Record<ObstacleType, string> = {
-  cordzero: "코드제로", standbyme: "스탠바이미", tv: "올레드 TV", fridge: "디오스 냉장고", washer: "워시타워", styler: "스타일러",
+  vacuum: "청소기", screen: "모니터", tv: "TV", fridge: "냉장고", washer: "세탁기", closet: "옷장",
 };
 export interface Obstacle { z: number; z0: number; lane: number; type: ObstacleType; hit: boolean }
 /** 아이템: AI 기술을 습득해 점수를 올린다. skill은 연속 습득 콤보, gpu는 큰 점수, agent는 잠깐 무적 부스트. */
@@ -113,10 +113,10 @@ function makeObstacles(g: { rng: () => number }): Obstacle[] {
   let z = 32;
   while (z < TUNE.LENGTH - 24) {
     const lane = Math.floor(g.rng() * 3);
-    arr.push({ z, z0: z, lane, type: pick(g, ["cordzero", "cordzero", "standbyme", "standbyme", "tv", "fridge", "washer", "styler"] as const), hit: false });
+    arr.push({ z, z0: z, lane, type: pick(g, ["vacuum", "vacuum", "screen", "screen", "tv", "fridge", "washer", "closet"] as const), hit: false });
     if (g.rng() < 0.22) {
       const lane2 = (lane + 1 + Math.floor(g.rng() * 2)) % 3;
-      arr.push({ z, z0: z, lane: lane2, type: pick(g, ["cordzero", "tv", "washer"] as const), hit: false });
+      arr.push({ z, z0: z, lane: lane2, type: pick(g, ["vacuum", "tv", "washer"] as const), hit: false });
     }
     z += rnd(g, 17, 25);
   }
