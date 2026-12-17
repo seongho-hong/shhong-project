@@ -33,7 +33,7 @@ beforeEach(() => {
 describe("시작 화면", () => {
   test("제목, 규칙 5칸, 이름 입력칸, 시작 버튼, 순위 미리보기가 보인다", async () => {
     fetchBoard.mockResolvedValue(board([["정시퇴근러", 4870]]));
-    render(<StartScreen name="" onNameChange={() => {}} onStart={() => {}} />);
+    render(<StartScreen name="" onNameChange={() => {}} onStart={() => {}} onBoard={() => {}} />);
     expect(screen.getByRole("heading", { level: 1, name: "김대리의 대탈출" })).toBeInTheDocument();
     expect(screen.getByTestId("showcase")).toBeInTheDocument();
     for (const t of ["차선 이동", "점프", "일하는 척", "AI 기술 습득", "60초 안에 탈출"]) expect(screen.getByText(t)).toBeInTheDocument();
@@ -44,22 +44,22 @@ describe("시작 화면", () => {
   test("이름이 비어 있으면 시작할 수 없고, 올바른 이름이면 시작된다", async () => {
     fetchBoard.mockResolvedValue(board([]));
     const onStart = vi.fn();
-    const { rerender } = render(<StartScreen name="  " onNameChange={() => {}} onStart={onStart} />);
+    const { rerender } = render(<StartScreen name="  " onNameChange={() => {}} onStart={onStart} onBoard={() => {}} />);
     expect(screen.getByRole("button", { name: "탈출 시작" })).toBeDisabled();
-    rerender(<StartScreen name="김대리" onNameChange={() => {}} onStart={onStart} />);
+    rerender(<StartScreen name="김대리" onNameChange={() => {}} onStart={onStart} onBoard={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: "탈출 시작" }));
     expect(onStart).toHaveBeenCalledTimes(1);
   });
 
   test("13자 이름은 시작할 수 없다", () => {
     fetchBoard.mockResolvedValue(board([]));
-    render(<StartScreen name="가나다라마바사아자차카타파" onNameChange={() => {}} onStart={() => {}} />);
+    render(<StartScreen name="가나다라마바사아자차카타파" onNameChange={() => {}} onStart={() => {}} onBoard={() => {}} />);
     expect(screen.getByRole("button", { name: "탈출 시작" })).toBeDisabled();
   });
 
   test("순위 서버에 연결할 수 없어도 시작 화면은 그대로이고, 오류 안내와 다시 시도가 나온다", async () => {
     fetchBoard.mockRejectedValueOnce(new Error("network"));
-    render(<StartScreen name="김대리" onNameChange={() => {}} onStart={() => {}} />);
+    render(<StartScreen name="김대리" onNameChange={() => {}} onStart={() => {}} onBoard={() => {}} />);
     expect(await screen.findByText("순위를 불러오지 못했습니다")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "탈출 시작" })).toBeEnabled();
     fetchBoard.mockResolvedValueOnce(board([["월요병", 4105]]));
@@ -127,5 +127,15 @@ describe("결과 화면", () => {
     await userEvent.click(screen.getByRole("button", { name: "이름 바꾸기" }));
     expect(onAgain).toHaveBeenCalled();
     expect(onRename).toHaveBeenCalled();
+  });
+});
+
+describe("전체 순위 화면 진입", () => {
+  test("시작 화면의 전체 순위 버튼을 누르면 진입 동작이 호출된다", async () => {
+    fetchBoard.mockResolvedValue(board([]));
+    const onBoard = vi.fn();
+    render(<StartScreen name="" onNameChange={() => {}} onStart={() => {}} onBoard={onBoard} />);
+    await userEvent.click(screen.getByRole("button", { name: /전체 순위/ }));
+    expect(onBoard).toHaveBeenCalledTimes(1);
   });
 });

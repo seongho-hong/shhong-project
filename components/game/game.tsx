@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { BoardScreen } from "@/components/game/board-screen";
 import { PlayScreen } from "@/components/game/play-screen";
 import { ResultScreen } from "@/components/game/result-screen";
 import { StartScreen } from "@/components/game/start-screen";
 import type { Result } from "@/lib/game/engine";
 import { cleanName } from "@/lib/leaderboard";
 
-type Screen = "start" | "play" | "result";
+type Screen = "start" | "play" | "result" | "board";
 const NAME_KEY = "office-escape:name";
 
 export function Game() {
@@ -57,5 +58,8 @@ export function Game() {
       />
     );
   }
-  return <StartScreen name={name} onNameChange={setName} onStart={begin} />;
+  if (screen === "board") {
+    return <BoardScreen name={name} onBack={() => setScreen("start")} />;
+  }
+  return <StartScreen name={name} onNameChange={setName} onStart={begin} onBoard={() => setScreen("board")} />;
 }

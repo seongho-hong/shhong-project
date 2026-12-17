@@ -18,8 +18,8 @@ const RULES = [
 ] as const;
 
 export function StartScreen({
-  name, onNameChange, onStart,
-}: { name: string; onNameChange: (v: string) => void; onStart: () => void }) {
+  name, onNameChange, onStart, onBoard,
+}: { name: string; onNameChange: (v: string) => void; onStart: () => void; onBoard: () => void }) {
   const [touched, setTouched] = useState(false);
   const [board, setBoard] = useState<BoardState>({ status: "loading" });
   const [tries, setTries] = useState(0);
@@ -39,6 +39,9 @@ export function StartScreen({
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6 md:py-10">
       <section className="relative overflow-hidden rounded-3xl border bg-card shadow-sm">
         <div className="h-64 w-full md:h-96" aria-hidden="true"><LazyShowcase /></div>
+        <Button variant="secondary" size="sm" className="absolute right-3 top-3 z-10 shadow-sm" onClick={onBoard}>
+          🏆 전체 순위
+        </Button>
         <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 px-4 pt-5 text-center">
           <p className="rounded-full bg-background/80 px-3 py-1 text-xs font-semibold tracking-widest text-muted-foreground">OFFICE ESCAPE</p>
           <h1 className="font-heading text-4xl font-extrabold tracking-tight text-foreground [text-shadow:0_3px_0_#fff] md:text-6xl">김대리의 대탈출</h1>
