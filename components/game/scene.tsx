@@ -187,7 +187,7 @@ function BlobShadow({ scale = 1 }: { scale?: number }) {
 }
 
 /* ───────── 팀장(출구 옆 책상) ───────── */
-function Boss({ game }: { game: GameState }) {
+function Boss({ game, size = 1.55 }: { game: GameState; size?: number }) {
   const body = useRef<THREE.Group>(null);
   const bang = useRef<THREE.Group>(null);
   const fan = useRef<THREE.Mesh>(null);
@@ -220,10 +220,10 @@ function Boss({ game }: { game: GameState }) {
   });
 
   return (
-    <group position={[BOSS_X, 0, BOSS_Z]} scale={1.55}>
+    <group position={[BOSS_X, 0, BOSS_Z]} scale={size}>
       {/* 멀리서도 상태가 읽히는 표식(화면 크기 고정) */}
       {[away, warnT, look].map((t, i) => (
-        <sprite key={i} ref={(el) => { marks.current[i] = el; }} position={[0, 7.2, 0]} scale={[0.075 * t.aspect / 1.55, 0.075 / 1.55, 1]}>
+        <sprite key={i} ref={(el) => { marks.current[i] = el; }} position={[0, 7.2, 0]} scale={[0.075 * t.aspect / size, 0.075 / size, 1]}>
           <spriteMaterial map={t.tex} transparent depthTest={false} sizeAttenuation={false} fog={false} />
         </sprite>
       ))}
@@ -747,7 +747,7 @@ export default function GameScene({ game, inputRef, onEvents }: SceneProps) {
       <Rig game={game} shakeRef={shakeRef} />
       <Corridor seniors={g.seniors} />
       <ExitDoor game={game} />
-      <Boss game={game} />
+      <Boss game={game} size={3.4} />
       {g.obs.map((_, i) => <ObstacleView key={`o${i}`} game={game} index={i} />)}
       {g.items.map((_, i) => <ItemView key={`i${i}`} game={game} index={i} />)}
       {g.seniors.map((_, i) => <SeniorView key={`s${i}`} game={game} index={i} />)}
