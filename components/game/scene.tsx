@@ -749,7 +749,7 @@ export default function GameScene({ game, inputRef, onEvents }: SceneProps) {
       <Rig game={game} shakeRef={shakeRef} />
       <Corridor seniors={g.seniors} />
       <ExitDoor game={game} />
-      <Boss game={game} size={3.4} />
+      <Boss game={game} />
       {g.obs.map((_, i) => <ObstacleView key={`o${i}`} game={game} index={i} />)}
       {g.items.map((_, i) => <ItemView key={`i${i}`} game={game} index={i} />)}
       {g.seniors.map((_, i) => <SeniorView key={`s${i}`} game={game} index={i} />)}
