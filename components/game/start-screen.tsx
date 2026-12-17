@@ -10,7 +10,7 @@ import { NAME_MAX, cleanName, makeFreshName } from "@/lib/leaderboard";
 /* 규칙은 아이콘과 짧은 말 한 줄씩만 보여 준다. 자세한 조작은 플레이 화면 시작 안내가 맡는다. */
 const RULES = [
   { icon: "↔️", title: "차선 이동", key: "← →" },
-  { icon: "🦘", title: "점프", key: "Space" },
+  { icon: "🦘", title: "점프", key: "↑ (Space)" },
   { icon: "🙈", title: "일하는 척", key: "↓ 꾹" },
   { icon: "🧠", title: "AI 기술 습득", key: "+점수" },
   { icon: "🚀", title: "60초 안에 탈출", key: "창업!" },

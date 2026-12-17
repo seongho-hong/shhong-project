@@ -225,7 +225,7 @@ export function PlayScreen({
       {/* 시작 전 안내 */}
       {!started && (
         <div className="pointer-events-none absolute inset-x-0 top-1/2 flex flex-col items-center gap-2 px-4 text-center">
-          <p className="rounded-2xl bg-background/90 px-4 py-3 text-lg font-extrabold">← → 이동 · Space 점프<br />팀장이 돌아보면 ↓ 누르고 일하는 척!</p>
+          <p className="rounded-2xl bg-background/90 px-4 py-3 text-lg font-extrabold">← → 이동 · ↑ 점프 (Space)<br />팀장이 돌아보면 ↓ 누르고 일하는 척!</p>
           <p className="animate-pulse text-base font-bold [text-shadow:0_1px_0_#fff]">아무 키나 누르면 시작합니다</p>
         </div>
       )}
