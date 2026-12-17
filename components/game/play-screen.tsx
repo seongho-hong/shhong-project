@@ -200,7 +200,7 @@ export function PlayScreen({
       {/* 팀장 캠: 멀리 있는 팀장의 상태를 구석 작은 창으로 보여 준다 */}
       {!finale && (
         <div
-          className={`pointer-events-none absolute right-3 top-20 flex w-28 flex-col items-center overflow-hidden rounded-xl border-2 shadow-lg transition-colors md:right-4 md:top-24 md:w-40 ${
+          className={`pointer-events-none absolute left-1/2 top-20 flex w-32 -translate-x-1/2 flex-col items-center overflow-hidden rounded-xl border-2 shadow-lg transition-colors md:top-24 md:w-44 ${
             danger ? "border-rose-600 bg-rose-100" : hud?.phase === "warn" ? "border-amber-500 bg-amber-100" : "border-foreground/80 bg-background/90"
           }`}
           role="status"
@@ -216,16 +216,16 @@ export function PlayScreen({
 
       {/* 상태 배너와 팝업 */}
       {phaseBanner && (
-        <div className="pointer-events-none absolute inset-x-0 top-24 flex justify-center px-4">
+        <div className="pointer-events-none absolute inset-x-0 top-[15.5rem] flex justify-center px-4 md:top-[18.5rem]">
           <p className={`rounded-full px-5 py-2 text-lg font-extrabold text-white shadow-lg ${phaseBanner.cls}`}>{phaseBanner.text}</p>
         </div>
       )}
       {hud?.mode === "caught" && hud.line && (
-        <p className="pointer-events-none absolute inset-x-0 top-40 mx-auto w-fit max-w-[90%] rounded-2xl border-2 border-foreground/80 bg-white px-4 py-2 text-center text-lg font-extrabold">
+        <p className="pointer-events-none absolute inset-x-0 top-[19rem] mx-auto w-fit md:top-[22rem] max-w-[90%] rounded-2xl border-2 border-foreground/80 bg-white px-4 py-2 text-center text-lg font-extrabold">
           팀장: “{hud.line}”
         </p>
       )}
-      <div className="pointer-events-none absolute inset-x-0 top-1/3 flex flex-col items-center gap-1">
+      <div className="pointer-events-none absolute inset-x-0 top-[58%] flex flex-col items-center gap-1">
         {pops.map((p) => (
           <p key={p.id} className={`animate-in fade-in slide-in-from-bottom-4 text-2xl font-extrabold [text-shadow:0_2px_0_#3b2f4a] ${TONE[p.tone]}`}>{p.text}</p>
         ))}

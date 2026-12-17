@@ -1029,6 +1029,69 @@ function ShowcaseCast() {
     </group>
   );
 }
+/* 시작 화면을 채우는 소품: LG 가전, 떠다니는 AI 스킬 카드와 GPU, 출구 문, 포스터 */
+const SHOW_CARDS = [
+  { pos: [-5.2, 4.2, 6] as const, label: "Claude", kind: "skill" as const },
+  { pos: [2.6, 5.2, 3] as const, label: "MCP", kind: "skill" as const },
+  { pos: [-0.6, 6.4, 10] as const, label: "GPU", kind: "gpu" as const },
+  { pos: [9.5, 6.6, 9] as const, label: "Skills", kind: "skill" as const },
+];
+function ShowcaseProps() {
+  const cards = useRef<(THREE.Group | null)[]>([]);
+  useFrame((s) => {
+    const t = s.clock.elapsedTime;
+    cards.current.forEach((c, i) => {
+      if (!c) return;
+      c.rotation.y = t * 1.6 + i;
+      c.position.y = SHOW_CARDS[i].pos[1] + Math.sin(t * 2.2 + i) * 0.35;
+    });
+  });
+  return (
+    <group>
+      {/* 가전 장애물 */}
+      <group position={[-8.5, 0, 12]} rotation={[0, 0.35, 0]}><Outlined width={0.06}><ApplianceModel type="tv" /></Outlined></group>
+      <group position={[10.5, 0, 16]} rotation={[0, -0.3, 0]}><Outlined width={0.06}><ApplianceModel type="fridge" /></Outlined></group>
+      <group position={[-12.5, 0, 19]} rotation={[0, 0.25, 0]}><Outlined width={0.06}><ApplianceModel type="washer" /></Outlined></group>
+      <group position={[1.6, 0, 4.5]} rotation={[0, -0.4, 0]}><Outlined width={0.06}><ApplianceModel type="cordzero" /></Outlined></group>
+      {/* 떠다니는 스킬 카드와 GPU */}
+      {SHOW_CARDS.map((c, i) => (
+        <group key={c.label} ref={(el) => { cards.current[i] = el; }} position={[c.pos[0], c.pos[1], c.pos[2]]} scale={1.3}>
+          <Outlined width={0.04}>
+            {c.kind === "skill" ? (
+              <group>
+                <mesh><boxGeometry args={[1.1, 0.75, 0.1]} /><Toon color="#d97757" emissive="#5a2a14" /></mesh>
+                <mesh position={[0, 0.12, 0.07]}><boxGeometry args={[0.8, 0.1, 0.02]} /><meshBasicMaterial color="#fff3e0" /></mesh>
+                <mesh position={[-0.1, -0.1, 0.07]}><boxGeometry args={[0.6, 0.1, 0.02]} /><meshBasicMaterial color="#fff3e0" /></mesh>
+              </group>
+            ) : (
+              <group>
+                <mesh><boxGeometry args={[1.3, 0.8, 0.14]} /><Toon color="#1b5e20" emissive="#0a2a0c" /></mesh>
+                <mesh position={[0, 0, 0.1]}><boxGeometry args={[0.5, 0.5, 0.06]} /><meshBasicMaterial color="#ffd54f" /></mesh>
+              </group>
+            )}
+          </Outlined>
+          <ItemLabel text={c.label} color={c.kind === "skill" ? "#ffe0b2" : "#b9f6ca"} y={0.85} />
+        </group>
+      ))}
+      {/* 뒤쪽 벽의 출구 문과 포스터 */}
+      <group position={[-2.5, 0, 25.6]} rotation={[0, Math.PI, 0]}>
+        <mesh position={[0, 3.2, 0.05]}><planeGeometry args={[4.6, 6.4]} /><meshBasicMaterial color="#fffbe6" side={THREE.DoubleSide} /></mesh>
+        <mesh position={[-2.6, 3.4, 0]}><boxGeometry args={[0.5, 7, 0.6]} /><Toon color="#5d4037" /></mesh>
+        <mesh position={[2.6, 3.4, 0]}><boxGeometry args={[0.5, 7, 0.6]} /><Toon color="#5d4037" /></mesh>
+        <mesh position={[0, 7, 0]}><boxGeometry args={[5.7, 0.5, 0.6]} /><Toon color="#5d4037" /></mesh>
+        <mesh position={[0, 8.2, 0.1]}><boxGeometry args={[3.6, 1.1, 0.3]} /><meshBasicMaterial color="#2e7d32" /></mesh>
+      </group>
+      <TextSprite lines={[{ text: "EXIT 창업", color: "#ffffff", px: 46 }]} height={1.0} position={[-2.5, 8.2, 25.2]} />
+      {[{ x: 7.5, i: 0 }, { x: -11, i: 3 }, { x: 13.5, i: 4 }].map(({ x, i }) => (
+        <group key={x} position={[x, 4.8, 25.9]} rotation={[0, Math.PI, 0]}>
+          <mesh position={[0, 0, -0.03]}><planeGeometry args={[3.3, 4.3]} /><meshBasicMaterial color="#3b2f4a" /></mesh>
+          <mesh><planeGeometry args={[3.0, 4.0]} /><meshBasicMaterial map={posterTexture(i)} toneMapped={false} /></mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 export function Showcase() {
   // 팀장이 등 돌림, 예고, 돌아봄을 반복하는 장면(게임 상태 없이 시계로만 구동)
   const [fakeGame] = useState(() => ({ phase: "away", mode: "run", won: false, endT: 0 }) as unknown as GameState);
@@ -1047,6 +1110,7 @@ export function Showcase() {
       <directionalLight position={[6, 14, -6]} intensity={1.6} />
       <ShowcaseRig />
       <ShowcaseCast />
+      <ShowcaseProps />
       <group position={[0, 0, -BOSS_Z + 9]}>
         <Boss game={fakeGame} />
       </group>

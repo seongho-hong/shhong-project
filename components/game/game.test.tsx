@@ -29,17 +29,29 @@ const board = (names: [string, number][]) => ({
 beforeEach(() => {
   fetchBoard.mockReset();
   submitScore.mockReset();
+  fetchBoard.mockResolvedValue(board([]));
 });
 
 describe("시작 화면", () => {
-  test("한 화면에 제목, 규칙 아이콘 5개, 이름 입력칸, 시작 버튼, 순위 버튼이 보인다", () => {
+  test("한 화면에 제목, 규칙 아이콘 5개, 아이디 입력칸, 시작 버튼, 순위 버튼, 현재 1등이 보인다", async () => {
+    fetchBoard.mockResolvedValue(board([["정시퇴근러", 4870]]));
     render(<StartScreen name="" onNameChange={() => {}} onStart={() => {}} onBoard={() => {}} />);
     expect(screen.getByRole("heading", { level: 1, name: "김대리의 대탈출" })).toBeInTheDocument();
     expect(screen.getByTestId("showcase")).toBeInTheDocument();
     for (const t of ["차선 이동", "점프", "일하는 척", "AI 기술 습득", "60초 안에 탈출"]) expect(screen.getByText(t)).toBeInTheDocument();
     expect(screen.getByLabelText("아이디")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "탈출 시작" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /전체 순위/ })).toBeInTheDocument();
-    expect(fetchBoard).not.toHaveBeenCalled();
+    expect(await screen.findByText("정시퇴근러")).toBeInTheDocument();
+    expect(fetchBoard).toHaveBeenCalledWith(undefined, 1);
+  });
+
+  test("1등을 불러오지 못해도 시작 화면은 그대로 쓸 수 있다", async () => {
+    fetchBoard.mockRejectedValue(new Error("network"));
+    render(<StartScreen name="김대리" onNameChange={() => {}} onStart={() => {}} onBoard={() => {}} />);
+    await waitFor(() => expect(fetchBoard).toHaveBeenCalled());
+    expect(screen.queryByText(/현재 1등/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "탈출 시작" })).toBeEnabled();
   });
 
   test("아이디 안내 문구가 보이고, 입력한 아이디로 시작된다", async () => {

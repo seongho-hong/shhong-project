@@ -13,6 +13,14 @@
   from { transform: translate(-15vw, 70vh) rotate(45deg); }
   to { transform: translate(115vw, -30vh) rotate(45deg); }
 }
+@keyframes oeg-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes oeg-pulse {
+  0%, 100% { transform: rotate(-2deg) scale(1); }
+  50% { transform: rotate(-2deg) scale(1.05); }
+}
 @keyframes oeg-stamp {
   0% { transform: scale(3) rotate(-12deg); opacity: 0; }
   60% { transform: scale(0.9) rotate(-12deg); opacity: 1; }
