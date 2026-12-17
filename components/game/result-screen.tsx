@@ -83,7 +83,7 @@ export function ResultScreen({
 
         <div className="flex gap-2">
           <Button size="lg" className="h-12 flex-1 text-base font-extrabold" onClick={onAgain}>다시 하기</Button>
-          <Button size="lg" variant="outline" className="h-12 flex-1 border-2 border-foreground/80 bg-background text-base" onClick={onRename}>이름 바꾸기</Button>
+          <Button size="lg" variant="outline" className="h-12 flex-1 border-2 border-foreground/80 bg-background text-base" onClick={onRename}>아이디 바꾸기</Button>
         </div>
       </div>
     </main>

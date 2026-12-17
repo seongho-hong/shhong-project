@@ -27,8 +27,8 @@ export function Game() {
     if (saved) setName(saved);
   }, []);
 
-  const begin = useCallback(() => {
-    const clean = cleanName(name);
+  const begin = useCallback((override?: string) => {
+    const clean = cleanName(override ?? name);
     if (!clean) return;
     localStorage.setItem(NAME_KEY, clean);
     setName(clean);
@@ -53,7 +53,7 @@ export function Game() {
         key={round}
         name={cleanName(name) ?? name}
         result={result}
-        onAgain={begin}
+        onAgain={() => begin()}
         onRename={() => setScreen("start")}
       />
     );

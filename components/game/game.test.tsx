@@ -37,19 +37,29 @@ describe("시작 화면", () => {
     expect(screen.getByRole("heading", { level: 1, name: "김대리의 대탈출" })).toBeInTheDocument();
     expect(screen.getByTestId("showcase")).toBeInTheDocument();
     for (const t of ["차선 이동", "점프", "일하는 척", "AI 기술 습득", "60초 안에 탈출"]) expect(screen.getByText(t)).toBeInTheDocument();
-    expect(screen.getByLabelText("이름")).toBeInTheDocument();
+    expect(screen.getByLabelText("아이디")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /전체 순위/ })).toBeInTheDocument();
     expect(fetchBoard).not.toHaveBeenCalled();
   });
 
-  test("이름이 비어 있으면 시작할 수 없고, 올바른 이름이면 시작된다", async () => {
-    fetchBoard.mockResolvedValue(board([]));
+  test("아이디 안내 문구가 보이고, 입력한 아이디로 시작된다", async () => {
     const onStart = vi.fn();
-    const { rerender } = render(<StartScreen name="  " onNameChange={() => {}} onStart={onStart} onBoard={() => {}} />);
-    expect(screen.getByRole("button", { name: "탈출 시작" })).toBeDisabled();
-    rerender(<StartScreen name="김대리" onNameChange={() => {}} onStart={onStart} onBoard={() => {}} />);
+    render(<StartScreen name="김대리" onNameChange={() => {}} onStart={onStart} onBoard={() => {}} />);
+    expect(screen.getByPlaceholderText(/아이디를 입력하세요/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "탈출 시작" }));
-    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(onStart).toHaveBeenCalledWith();
+  });
+
+  test("아이디를 비워 두면 새 아이디를 만들어 채우고 그 아이디로 시작된다", async () => {
+    const onStart = vi.fn();
+    const onNameChange = vi.fn();
+    render(<StartScreen name="  " onNameChange={onNameChange} onStart={onStart} onBoard={() => {}} />);
+    await userEvent.click(screen.getByRole("button", { name: "탈출 시작" }));
+    await waitFor(() => expect(onStart).toHaveBeenCalledTimes(1));
+    const fresh = onStart.mock.calls[0][0] as string;
+    expect(fresh).toMatch(/^\D+\d{4}$/);
+    expect(fresh.length).toBeLessThanOrEqual(12);
+    expect(onNameChange).toHaveBeenCalledWith(fresh);
   });
 
   test("13자 이름은 시작할 수 없다", () => {
@@ -137,7 +147,7 @@ describe("결과 화면", () => {
     const onRename = vi.fn();
     render(<ResultScreen name="김대리" result={result} onAgain={onAgain} onRename={onRename} />);
     await userEvent.click(screen.getByRole("button", { name: "다시 하기" }));
-    await userEvent.click(screen.getByRole("button", { name: "이름 바꾸기" }));
+    await userEvent.click(screen.getByRole("button", { name: "아이디 바꾸기" }));
     expect(onAgain).toHaveBeenCalled();
     expect(onRename).toHaveBeenCalled();
   });
