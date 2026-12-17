@@ -37,7 +37,7 @@ export function Board({
   }
   const { top, me } = state.board;
   if (top.length === 0) {
-    return <p className="py-6 text-center text-sm text-muted-foreground">아직 기록이 없습니다. 첫 번째 퇴근자가 되어 보세요.</p>;
+    return <p className="py-6 text-center text-sm text-muted-foreground">아직 기록이 없습니다. 첫 번째 창업가가 되어 보세요.</p>;
   }
   const mine = myName?.toLowerCase();
   return (

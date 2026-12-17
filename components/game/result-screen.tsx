@@ -48,7 +48,7 @@ export function ResultScreen({
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 py-8">
       <Card>
         <CardHeader className="items-center text-center">
-          <CardDescription>{name}님의 오늘 퇴근 기록</CardDescription>
+          <CardDescription>{name}님의 창업 성적표</CardDescription>
           <CardTitle className="font-heading text-3xl">{titleOf(result)}</CardTitle>
           <p className="font-heading text-6xl font-extrabold tabular-nums text-primary" aria-label="점수">{fmt(result.score)}점</p>
           {myRank && <p className="text-lg font-bold">지금 {myRank}위</p>}

@@ -14,6 +14,9 @@ import {
   type GameEvent,
   type GameState,
   type Input,
+  LOW_OBSTACLES,
+  OBSTACLE_NAME,
+  type ObstacleType,
   type Senior,
 } from "@/lib/game/engine";
 
@@ -191,9 +194,15 @@ function Boss({ game }: { game: GameState }) {
   const fanMat = useRef<THREE.MeshBasicMaterial>(null);
   const face = useRef<THREE.Group>(null);
   const turn = useRef(0);
+  const marks = useRef<(THREE.Sprite | null)[]>([null, null, null]);
+  const away = cachedLabel("팀장 💤", "#ffffff");
+  const warnT = cachedLabel("팀장 ❗", "#ffee58");
+  const look = cachedLabel("팀장 👀", "#ff8a80");
 
   useFrame((s, dt) => {
     const g = game;
+    const state = g.phase === "look" || g.mode === "caught" ? 2 : g.phase === "warn" ? 1 : 0;
+    marks.current.forEach((m, i) => { if (m) m.visible = i === state; });
     const looking = g.phase === "look" || g.mode === "caught";
     const warn = g.phase === "warn";
     const target = looking ? Math.PI : warn ? Math.PI * 0.55 + Math.sin(s.clock.elapsedTime * 22) * 0.12 : g.won ? Math.PI : 0;
@@ -212,6 +221,12 @@ function Boss({ game }: { game: GameState }) {
 
   return (
     <group position={[BOSS_X, 0, BOSS_Z]} scale={1.55}>
+      {/* 멀리서도 상태가 읽히는 표식(화면 크기 고정) */}
+      {[away, warnT, look].map((t, i) => (
+        <sprite key={i} ref={(el) => { marks.current[i] = el; }} position={[0, 7.2, 0]} scale={[0.075 * t.aspect / 1.55, 0.075 / 1.55, 1]}>
+          <spriteMaterial map={t.tex} transparent depthTest={false} sizeAttenuation={false} fog={false} />
+        </sprite>
+      ))}
       {/* 시야 부채꼴(바닥) */}
       <mesh ref={fan} position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
         <circleGeometry args={[60, 28, Math.PI / 2 - 0.42, 0.84]} />
@@ -365,40 +380,113 @@ function ExitDoor({ game }: { game: GameState }) {
         <mesh position={[3.6, 3.2, -0.2]}><sphereGeometry args={[0.18, 10, 10]} /><Toon color="#ffd54f" /></mesh>
       </group>
       <mesh position={[0, 8.2, -0.1]}><boxGeometry args={[3.6, 1.1, 0.3]} /><meshBasicMaterial color="#2e7d32" /></mesh>
-      <TextSprite lines={[{ text: "EXIT 퇴근", color: "#ffffff", px: 46 }]} height={1.0} position={[0, 8.2, -0.5]} />
+      <TextSprite lines={[{ text: "EXIT 창업", color: "#ffffff", px: 46 }]} height={1.0} position={[0, 8.2, -0.5]} />
     </group>
   );
 }
 
 /* ───────── 장애물, 아이템 ───────── */
+function ApplianceModel({ type }: { type: ObstacleType }) {
+  switch (type) {
+    case "cordzero": // 코드제로 청소기: 눕혀 놓은 스틱형(낮음)
+      return (
+        <group>
+          <mesh position={[0, 0.35, 0.2]}><boxGeometry args={[2.0, 0.5, 1.1]} /><Toon color="#b0bec5" /></mesh>
+          <mesh position={[0.2, 0.8, 0]} rotation={[0, 0, 0.45]}><cylinderGeometry args={[0.16, 0.16, 2.2, 10]} /><Toon color="#cfd8dc" /></mesh>
+          <mesh position={[-0.7, 1.2, 0]}><cylinderGeometry args={[0.38, 0.38, 0.9, 14]} /><Toon color="#a1002f" /></mesh>
+          <mesh position={[-0.7, 1.7, 0]}><sphereGeometry args={[0.2, 10, 10]} /><meshBasicMaterial color="#ff5252" /></mesh>
+        </group>
+      );
+    case "standbyme": // 스탠바이미: 바퀴 달린 이동식 스크린(낮음)
+      return (
+        <group>
+          <mesh position={[0, 0.2, 0]}><boxGeometry args={[1.8, 0.2, 1.2]} /><Toon color="#eceff1" /></mesh>
+          <mesh position={[0, 0.7, -0.1]}><boxGeometry args={[0.2, 0.9, 0.2]} /><Toon color="#cfd8dc" /></mesh>
+          <mesh position={[0, 1.0, 0]}><boxGeometry args={[2.3, 1.1, 0.12]} /><Toon color="#263238" /></mesh>
+          <mesh position={[0, 1.0, 0.07]}><boxGeometry args={[2.1, 0.9, 0.04]} /><meshBasicMaterial color="#ff8a65" /></mesh>
+        </group>
+      );
+    case "tv": // 올레드 TV
+      return (
+        <group>
+          <mesh position={[0, 0.7, 0]}><boxGeometry args={[3.0, 1.4, 1.2]} /><Toon color="#8d6e63" /></mesh>
+          <mesh position={[0, 2.5, 0]}><boxGeometry args={[3.3, 2.0, 0.18]} /><Toon color="#111418" /></mesh>
+          <mesh position={[0, 2.5, 0.1]}><boxGeometry args={[3.1, 1.8, 0.04]} /><meshBasicMaterial color="#42a5f5" /></mesh>
+          <mesh position={[-0.6, 2.7, 0.13]}><boxGeometry args={[1.2, 0.5, 0.02]} /><meshBasicMaterial color="#ffee58" /></mesh>
+          <mesh position={[0.5, 2.2, 0.13]}><boxGeometry args={[1.4, 0.7, 0.02]} /><meshBasicMaterial color="#ef5350" /></mesh>
+          <mesh position={[0, 3.7, 0]}><boxGeometry args={[0.2, 0.5, 0.2]} /><Toon color="#111418" /></mesh>
+        </group>
+      );
+    case "fridge": // 디오스 냉장고
+      return (
+        <group>
+          <mesh position={[0, 1.9, 0]}><boxGeometry args={[2.7, 3.8, 2.1]} /><Toon color="#cfd8dc" /></mesh>
+          <mesh position={[0, 1.2, 1.07]}><boxGeometry args={[2.6, 0.06, 0.04]} /><Toon color="#78909c" /></mesh>
+          <mesh position={[-0.9, 2.6, 1.1]}><boxGeometry args={[0.12, 1.4, 0.1]} /><Toon color="#546e7a" /></mesh>
+          <mesh position={[0.9, 2.6, 1.1]}><boxGeometry args={[0.12, 1.4, 0.1]} /><Toon color="#546e7a" /></mesh>
+          <mesh position={[0, 3.2, 1.08]}><boxGeometry args={[0.9, 0.45, 0.04]} /><meshBasicMaterial color="#80deea" /></mesh>
+        </group>
+      );
+    case "washer": // 워시타워: 세탁기 위에 건조기
+      return (
+        <group>
+          <mesh position={[0, 1.8, 0]}><boxGeometry args={[2.5, 3.6, 2.1]} /><Toon color="#eceff1" /></mesh>
+          <mesh position={[0, 0.95, 1.07]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.8, 0.8, 0.12, 24]} /><Toon color="#455a64" /></mesh>
+          <mesh position={[0, 0.95, 1.14]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.6, 0.6, 0.06, 24]} /><meshBasicMaterial color="#4fc3f7" /></mesh>
+          <mesh position={[0, 2.75, 1.07]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.8, 0.8, 0.12, 24]} /><Toon color="#455a64" /></mesh>
+          <mesh position={[0, 2.75, 1.14]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.6, 0.6, 0.06, 24]} /><meshBasicMaterial color="#a5d6a7" /></mesh>
+          <mesh position={[0, 3.45, 1.07]}><boxGeometry args={[1.6, 0.2, 0.04]} /><meshBasicMaterial color="#ffd54f" /></mesh>
+        </group>
+      );
+    default: // 스타일러: 유리문 안에 옷이 걸린 키 큰 옷장
+      return (
+        <group>
+          <mesh position={[0, 1.85, 0]}><boxGeometry args={[2.1, 3.7, 1.6]} /><Toon color="#e0e0e0" /></mesh>
+          <mesh position={[0, 1.95, 0.82]}><boxGeometry args={[1.7, 3.0, 0.05]} /><meshBasicMaterial color="#b3e5fc" /></mesh>
+          <mesh position={[-0.3, 2.3, 0.86]}><boxGeometry args={[0.5, 1.2, 0.05]} /><Toon color="#5c6bc0" /></mesh>
+          <mesh position={[0.35, 2.2, 0.86]}><boxGeometry args={[0.5, 1.4, 0.05]} /><Toon color="#ef5350" /></mesh>
+          <mesh position={[0, 3.6, 0.82]}><boxGeometry args={[1.2, 0.2, 0.04]} /><meshBasicMaterial color="#ff4081" /></mesh>
+        </group>
+      );
+  }
+}
+
 function ObstacleView({ game, index }: { game: GameState; index: number }) {
   const ref = useRef<THREE.Group>(null);
+  const tag = useRef<THREE.Group>(null);
   const o = game.obs[index];
+  const low = LOW_OBSTACLES.includes(o.type);
+  const lines = useMemo(() => [{ text: OBSTACLE_NAME[o.type], color: low ? "#ffe082" : "#ffffff", px: 48 }], [o.type, low]);
   useFrame(() => {
     const cur = game.obs[index];
     if (!ref.current || !cur) return;
-    ref.current.visible = !cur.hit || game.mode === "done";
-    if (cur.hit) ref.current.visible = false;
+    ref.current.visible = !cur.hit;
+    if (tag.current) tag.current.visible = !cur.hit && cur.z - game.p < 70 && cur.z - game.p > 3;
   });
   return (
     <group ref={ref} position={[LANES[o.lane], 0, o.z0]}>
-      <BlobShadow scale={o.type === "copier" ? 1.6 : 1.3} />
-      {o.type === "paper" ? (
-        <group>
-          <mesh position={[0, 0.5, 0]}><boxGeometry args={[2.4, 1.0, 1.7]} /><Toon color="#fff8e1" /></mesh>
-          <mesh position={[0.1, 1.05, 0.05]} rotation={[0, 0.25, 0]}><boxGeometry args={[2.2, 0.35, 1.5]} /><Toon color="#ffe0b2" /></mesh>
-          <mesh position={[0, 0.5, 0.86]}><boxGeometry args={[2.45, 0.12, 0.05]} /><Toon color="#ef5350" /></mesh>
-        </group>
-      ) : (
-        <group>
-          <mesh position={[0, 1.7, 0]}><boxGeometry args={[3.0, 3.4, 2.1]} /><Toon color="#eceff1" /></mesh>
-          <mesh position={[0, 3.55, 0]}><boxGeometry args={[3.1, 0.35, 2.2]} /><Toon color="#90a4ae" /></mesh>
-          <mesh position={[0, 2.6, 1.07]}><boxGeometry args={[1.6, 0.6, 0.05]} /><meshBasicMaterial color="#80deea" /></mesh>
-          <mesh position={[0.9, 1.7, 1.07]}><boxGeometry args={[0.5, 0.5, 0.05]} /><Toon color="#ef5350" /></mesh>
-          <mesh position={[-0.2, 1.1, 1.07]}><boxGeometry args={[2.0, 0.2, 0.05]} /><Toon color="#b0bec5" /></mesh>
-        </group>
-      )}
+      <BlobShadow scale={1.5} />
+      <ApplianceModel type={o.type} />
+      <group ref={tag} position={[0, low ? 2.6 : 4.9, 0]}>
+        <TextSprite lines={lines} height={0.9} position={[0, 0, 0]} />
+      </group>
     </group>
+  );
+}
+
+const labelCache = new Map<string, { tex: THREE.CanvasTexture; aspect: number }>();
+function cachedLabel(text: string, color: string) {
+  const key = text + color;
+  let v = labelCache.get(key);
+  if (!v) { v = makeTextTexture([{ text, color, px: 54 }]); labelCache.set(key, v); }
+  return v;
+}
+function ItemLabel({ text, color, y }: { text: string; color: string; y: number }) {
+  const { tex, aspect } = cachedLabel(text, color);
+  return (
+    <sprite position={[0, y, 0]} scale={[0.75 * aspect, 0.75, 1]}>
+      <spriteMaterial map={tex} transparent depthTest={false} />
+    </sprite>
   );
 }
 
@@ -409,29 +497,37 @@ function ItemView({ game, index }: { game: GameState; index: number }) {
     const cur = game.items[index];
     if (!ref.current || !cur) return;
     ref.current.visible = !cur.got;
-    ref.current.rotation.y = s.clock.elapsedTime * 2.4 + index;
-    ref.current.position.y = 1.5 + Math.sin(s.clock.elapsedTime * 3 + index) * 0.25;
+    ref.current.rotation.y = s.clock.elapsedTime * 2.2 + index;
+    ref.current.position.y = 1.6 + Math.sin(s.clock.elapsedTime * 3 + index) * 0.25;
   });
   return (
     <group position={[LANES[it.lane], 0, it.z]}>
       <BlobShadow scale={0.5} />
-      <group ref={ref} position={[0, 1.5, 0]}>
-        {it.type === "clip" && (
-          <mesh><torusGeometry args={[0.4, 0.09, 8, 16]} /><meshBasicMaterial color="#4fc3f7" /></mesh>
-        )}
-        {it.type === "money" && (
+      <group ref={ref} position={[0, 1.6, 0]}>
+        {it.type === "skill" && (
           <group>
-            <mesh><boxGeometry args={[1.1, 0.7, 0.12]} /><Toon color="#a5d6a7" emissive="#2e7d32" /></mesh>
-            <mesh position={[0, 0, 0.08]}><boxGeometry args={[0.3, 0.7, 0.04]} /><Toon color="#fff59d" /></mesh>
+            {/* 스킬 카드: 클로드 주황색 카드에 흰 줄 */}
+            <mesh><boxGeometry args={[1.1, 0.75, 0.1]} /><Toon color="#d97757" emissive="#5a2a14" /></mesh>
+            <mesh position={[0, 0.12, 0.07]}><boxGeometry args={[0.8, 0.1, 0.02]} /><meshBasicMaterial color="#fff3e0" /></mesh>
+            <mesh position={[-0.1, -0.1, 0.07]}><boxGeometry args={[0.6, 0.1, 0.02]} /><meshBasicMaterial color="#fff3e0" /></mesh>
           </group>
         )}
-        {it.type === "coffee" && (
-          <group scale={1.3}>
-            <mesh><cylinderGeometry args={[0.38, 0.3, 0.7, 14]} /><Toon color="#fff8e1" /></mesh>
-            <mesh position={[0, 0.3, 0]}><cylinderGeometry args={[0.34, 0.34, 0.12, 14]} /><Toon color="#6d4c41" /></mesh>
-            <mesh position={[0.45, 0, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.18, 0.05, 6, 12]} /><Toon color="#fff8e1" /></mesh>
+        {it.type === "gpu" && (
+          <group>
+            <mesh><boxGeometry args={[1.3, 0.8, 0.14]} /><Toon color="#1b5e20" emissive="#0a2a0c" /></mesh>
+            <mesh position={[0, 0, 0.1]}><boxGeometry args={[0.5, 0.5, 0.06]} /><meshBasicMaterial color="#ffd54f" /></mesh>
+            <mesh position={[-0.5, -0.45, 0]}><boxGeometry args={[0.5, 0.12, 0.1]} /><meshBasicMaterial color="#ffd54f" /></mesh>
+            <mesh position={[0.45, 0.2, 0.1]}><boxGeometry args={[0.3, 0.3, 0.05]} /><meshBasicMaterial color="#76ff03" /></mesh>
           </group>
         )}
+        {it.type === "agent" && (
+          <group scale={1.25}>
+            <mesh><icosahedronGeometry args={[0.55, 0]} /><meshBasicMaterial color="#d97757" /></mesh>
+            <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.85, 0.05, 6, 24]} /><meshBasicMaterial color="#ffe0b2" /></mesh>
+            <mesh rotation={[0.9, 0.6, 0]}><torusGeometry args={[0.75, 0.04, 6, 24]} /><meshBasicMaterial color="#fff3e0" /></mesh>
+          </group>
+        )}
+        <ItemLabel text={it.label} color={it.type === "skill" ? "#ffe0b2" : it.type === "gpu" ? "#b9f6ca" : "#ffffff"} y={it.type === "agent" ? 1.4 : 0.9} />
       </group>
     </group>
   );
@@ -639,12 +735,12 @@ export default function GameScene({ game, inputRef, onEvents }: SceneProps) {
   return (
     <Canvas
       dpr={[1, 1.75]}
-      camera={{ fov: 60, near: 0.3, far: 260, position: [0, 5.2, -8.6] }}
+      camera={{ fov: 60, near: 0.3, far: 420, position: [0, 5.2, -8.6] }}
       gl={{ antialias: true }}
       style={{ touchAction: "none" }}
     >
       <color attach="background" args={[SKY]} />
-      <fog attach="fog" args={[SKY, 55, 140]} />
+      <fog attach="fog" args={[SKY, 120, 360]} />
       <ambientLight intensity={1.5} />
       <directionalLight position={[6, 14, -6]} intensity={1.6} />
       <Loop game={game} inputRef={inputRef} onEvents={onEvents} shakeRef={shakeRef} />

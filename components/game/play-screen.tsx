@@ -19,9 +19,9 @@ const TONE = { good: "text-emerald-200", bad: "text-rose-200", info: "text-sky-1
 const FINALE_MS = 3400;
 
 function finaleCopy(r: Result) {
-  if (r.left < 0) return { big: "겨우 퇴근!", sub: "야근 끝에 문을 열었습니다", boss: "수고했어요. 내일도 일찍 나와요.", emoji: "🌙" };
-  if (r.hits === 0) return { big: "칼퇴 성공!!", sub: "눈치 한 번 안 보인 완벽한 퇴근", boss: "어? 언제 나갔지?!", emoji: "🏆" };
-  return { big: "퇴근!!", sub: "아슬아슬하게 문을 열었습니다", boss: "…내일 봅시다.", emoji: "🎉" };
+  if (r.left < 0) return { big: "창업 성공!", sub: "야근 끝에 겨우 문을 열고 나왔습니다", boss: "…어디 가요? 내일 출근은요?", emoji: "🌙" };
+  if (r.hits === 0) return { big: "창업 대성공!!", sub: "눈치 한 번 안 보이고 회사를 탈출했습니다", boss: "어? 언제 나갔지?! 사직서는?!", emoji: "🏆" };
+  return { big: "창업 성공!!", sub: "아슬아슬하게 회사 문을 열고 나왔습니다", boss: "…잠깐, 거기 서요!", emoji: "🎉" };
 }
 
 export function PlayScreen({
@@ -30,7 +30,7 @@ export function PlayScreen({
   const [game] = useState<GameState>(() => createGame());
   const inputRef = useRef<Input>({ hide: false });
   const [started, setStarted] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(() => sound.isMuted());
   const [hud, setHud] = useState<Hud | null>(null);
   const [pops, setPops] = useState<Pop[]>([]);
   const [finale, setFinale] = useState<Result | null>(null);
@@ -173,7 +173,7 @@ export function PlayScreen({
             <div className="h-full bg-primary" style={{ width: `${(hud?.progress ?? 0) * 100}%` }} />
           </div>
           <p className="text-xs font-semibold text-foreground [text-shadow:0_1px_0_#fff]">
-            보너스 +{hud?.bonus ?? 0}{hud && hud.combo > 1 ? ` · 콤보 x${hud.combo}` : ""}{hud?.boost ? " · ☕" : ""} · 걸림 {hud?.hits ?? 0} · 부딪힘 {hud?.bumps ?? 0}
+            보너스 +{hud?.bonus ?? 0}{hud && hud.combo > 1 ? ` · 콤보 x${hud.combo}` : ""}{hud?.boost ? " · 🤖" : ""} · 걸림 {hud?.hits ?? 0} · 부딪힘 {hud?.bumps ?? 0}
           </p>
         </div>
         <button

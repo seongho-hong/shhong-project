@@ -134,10 +134,10 @@ describe("팀장", () => {
 });
 
 describe("장애물, 선배, 아이템", () => {
-  test("서류 더미는 점프로 넘고, 안 넘으면 비틀거리며 콤보가 끊긴다", () => {
+  test("낮은 가전(코드제로)은 점프로 넘고, 안 넘으면 비틀거리며 콤보가 끊긴다", () => {
     const g = freshRun();
     g.combo = 5;
-    g.obs = [{ z: 10, z0: 10, lane: g.lane, type: "paper", hit: false }];
+    g.obs = [{ z: 10, z0: 10, lane: g.lane, type: "cordzero", hit: false }];
     g.p = 9;
     step(g, 1 / 60, { hide: false });
     expect(g.stumbleT).toBeGreaterThan(0);
@@ -145,7 +145,7 @@ describe("장애물, 선배, 아이템", () => {
     expect(g.bumps).toBe(1);
 
     const h = freshRun();
-    h.obs = [{ z: 10, z0: 10, lane: h.lane, type: "paper", hit: false }];
+    h.obs = [{ z: 10, z0: 10, lane: h.lane, type: "cordzero", hit: false }];
     h.p = 6;
     h.speed = TUNE.SPEED;
     jump(h);
@@ -155,7 +155,7 @@ describe("장애물, 선배, 아이템", () => {
 
   test("일하는 척 하는 동안에는 장애물과 선배에 맞지 않는다", () => {
     const g = freshRun();
-    g.obs = [{ z: 10, z0: 10, lane: g.lane, type: "copier", hit: false }];
+    g.obs = [{ z: 10, z0: 10, lane: g.lane, type: "tv", hit: false }];
     g.seniors = [
       { zd: 8.3, side: 1, state: "out", t: 2, x: LANES[g.lane], lane: g.lane, rank: 0, line: "", variant: 0, hitDone: false, age: 0 },
     ];
@@ -165,7 +165,7 @@ describe("장애물, 선배, 아이템", () => {
     expect(g.penalty).toBe(0);
   });
 
-  test("서 있는 선배에게 닿으면 1초 벌칙이 붙고, 커피 부스트 중에는 통과한다", () => {
+  test("서 있는 선배에게 닿으면 1초 벌칙이 붙고, 에이전트 부스트 중에는 통과한다", () => {
     const mk = (): GameState => {
       const g = freshRun();
       g.p = 10;
@@ -193,14 +193,14 @@ describe("장애물, 선배, 아이템", () => {
     expect([...zs].sort((a, b) => a - b)).toEqual(zs);
   });
 
-  test("클립은 연속으로 먹을수록 보너스가 커지고, 월급봉투와 커피는 각자 효과가 있다", () => {
+  test("AI 스킬은 연속으로 습득할수록 보너스가 커지고, GPU와 에이전트 모드는 각자 효과가 있다", () => {
     const g = freshRun();
     g.p = 20;
     g.items = [
-      { type: "clip", lane: g.lane, z: 20, got: false },
-      { type: "clip", lane: g.lane, z: 20.5, got: false },
-      { type: "money", lane: g.lane, z: 21, got: false },
-      { type: "coffee", lane: g.lane, z: 21.2, got: false },
+      { type: "skill", label: "MCP", lane: g.lane, z: 20, got: false },
+      { type: "skill", label: "RAG", lane: g.lane, z: 20.5, got: false },
+      { type: "gpu", label: "GPU", lane: g.lane, z: 21, got: false },
+      { type: "agent", label: "Claude Code", lane: g.lane, z: 21.2, got: false },
     ];
     step(g, 1 / 60, { hide: false });
     step(g, 1 / 60, { hide: false });
@@ -254,10 +254,10 @@ describe("시간, 종료, 점수", () => {
 
 describe("칭호", () => {
   const base = { score: 0, left: 10, bonus: 0, hits: 0, bumps: 0, penalty: 0 };
-  test("야근이면 야근 장인, 안 걸리고 높은 점수면 정시퇴근 장인", () => {
-    expect(titleOf({ ...base, left: -3 })).toContain("야근 장인");
-    expect(titleOf({ ...base, score: 4000 })).toContain("정시퇴근 장인");
+  test("야근이면 야근하다 창업한 사람, 안 걸리고 높은 점수면 전설의 창업가", () => {
+    expect(titleOf({ ...base, left: -3 })).toContain("야근하다 창업한 사람");
+    expect(titleOf({ ...base, score: 4000 })).toContain("전설의 창업가");
     expect(titleOf({ ...base, score: 1000 })).toContain("눈치 9단");
-    expect(titleOf({ ...base, hits: 1, bonus: 1500 })).toContain("월급 루팡");
+    expect(titleOf({ ...base, hits: 1, bonus: 1500 })).toContain("투자 유치왕");
   });
 });

@@ -65,8 +65,17 @@ export type SfxName =
   | "jump" | "land" | "clip" | "money" | "coffee" | "bump" | "smash" | "squeak" | "look"
   | "hide" | "near" | "caught" | "fake" | "fanfare" | "door" | "senior" | "sad";
 
-export interface Obstacle { z: number; z0: number; lane: number; type: "paper" | "copier"; hit: boolean }
-export interface Item { type: "money" | "clip" | "coffee"; lane: number; z: number; got: boolean }
+/** LG전자 가전 장애물. 낮은 것은 점프로 넘고, 높은 것은 차선을 바꿔 피한다. */
+export type ObstacleType = "cordzero" | "standbyme" | "tv" | "fridge" | "washer" | "styler";
+export const LOW_OBSTACLES: readonly ObstacleType[] = ["cordzero", "standbyme"];
+export const OBSTACLE_NAME: Record<ObstacleType, string> = {
+  cordzero: "코드제로", standbyme: "스탠바이미", tv: "올레드 TV", fridge: "디오스 냉장고", washer: "워시타워", styler: "스타일러",
+};
+export interface Obstacle { z: number; z0: number; lane: number; type: ObstacleType; hit: boolean }
+/** 아이템: AI 기술을 습득해 점수를 올린다. skill은 연속 습득 콤보, gpu는 큰 점수, agent는 잠깐 무적 부스트. */
+export type ItemType = "skill" | "gpu" | "agent";
+export const SKILL_NAMES = ["Claude", "Skills", "MCP", "RAG", "프롬프트", "Agent", "Hooks", "LLM", "서브에이전트", "Plan 모드"] as const;
+export interface Item { type: ItemType; label: string; lane: number; z: number; got: boolean }
 export interface Senior {
   zd: number; side: -1 | 1; state: "idle" | "warn" | "out" | "back" | "done";
   t: number; age: number; x: number; lane: number; rank: number; line: string; variant: number; hitDone: boolean;
@@ -103,10 +112,10 @@ function makeObstacles(g: { rng: () => number }): Obstacle[] {
   let z = 32;
   while (z < TUNE.LENGTH - 24) {
     const lane = Math.floor(g.rng() * 3);
-    arr.push({ z, z0: z, lane, type: pick(g, ["paper", "paper", "copier", "copier"] as const), hit: false });
+    arr.push({ z, z0: z, lane, type: pick(g, ["cordzero", "cordzero", "standbyme", "standbyme", "tv", "fridge", "washer", "styler"] as const), hit: false });
     if (g.rng() < 0.22) {
       const lane2 = (lane + 1 + Math.floor(g.rng() * 2)) % 3;
-      arr.push({ z, z0: z, lane: lane2, type: pick(g, ["paper", "copier"] as const), hit: false });
+      arr.push({ z, z0: z, lane: lane2, type: pick(g, ["cordzero", "tv", "washer"] as const), hit: false });
     }
     z += rnd(g, 17, 25);
   }
@@ -131,7 +140,7 @@ function makeItems(g: { rng: () => number }, obs: Obstacle[]): Item[] {
   for (const o of obs) {
     if (o.z0 > 40 && g.rng() < 0.38) {
       const lanes = [0, 1, 2].filter((l) => l !== o.lane && laneFree(obs, l, o.z0 - 1, o.z0 + 1));
-      if (lanes.length) items.push({ type: "money", lane: pick(g, lanes), z: o.z0 + 0.4, got: false });
+      if (lanes.length) items.push({ type: "gpu", label: "GPU", lane: pick(g, lanes), z: o.z0 + 0.4, got: false });
     }
   }
   // 클립 줄: 한 차선에 4개
@@ -139,13 +148,13 @@ function makeItems(g: { rng: () => number }, obs: Obstacle[]): Item[] {
     const lanes = [0, 1, 2].filter((l) => laneFree(obs, l, z, z + 8));
     if (!lanes.length) continue;
     const l = pick(g, lanes);
-    for (let k = 0; k < 4; k++) items.push({ type: "clip", lane: l, z: z + k * 2.4, got: false });
+    for (let k = 0; k < 4; k++) items.push({ type: "skill", label: pick(g, SKILL_NAMES), lane: l, z: z + k * 2.4, got: false });
   }
   // 커피: 3개
   for (let k = 0; k < 3; k++) {
     const z = rnd(g, 70, TUNE.LENGTH - 50);
     const lanes = [0, 1, 2].filter((l) => laneFree(obs, l, z - 1, z + 1));
-    if (lanes.length) items.push({ type: "coffee", lane: pick(g, lanes), z, got: false });
+    if (lanes.length) items.push({ type: "agent", label: "Claude Code", lane: pick(g, lanes), z, got: false });
   }
   return items;
 }
@@ -188,14 +197,14 @@ export function scoreOf(left: number, bonus: number) {
 }
 
 export function titleOf(r: Result): string {
-  if (r.left < 0) return "🌙 야근 장인";
-  if (r.hits === 0 && r.score >= 3500) return "🏆 정시퇴근 장인";
-  if (r.hits === 0) return "👀 눈치 9단";
-  if (r.bonus >= 1200) return "💰 월급 루팡";
-  if (r.bumps >= 4) return "📄 서류 폭격 생존자";
+  if (r.left < 0) return "🌙 야근하다 창업한 사람";
+  if (r.hits === 0 && r.score >= 3500) return "🏆 전설의 창업가";
+  if (r.hits === 0) return "👀 눈치 9단 창업가";
+  if (r.bonus >= 1200) return "💰 투자 유치왕";
+  if (r.bumps >= 4) return "🧊 가전 폭격 생존자";
   if (r.hits >= 4) return "🚨 단골 지적 대상";
-  if (r.score < 1500) return "😮‍💨 겨우 퇴근한 사람";
-  return "🙂 평범한 직장인";
+  if (r.score < 1500) return "😮‍💨 겨우 탈출한 사람";
+  return "🙂 평범한 예비 창업가";
 }
 
 function nextPhase(g: GameState, ev: GameEvent[]) {
@@ -325,7 +334,7 @@ export function step(g: GameState, dt: number, input: Input): GameEvent[] {
   for (const o of g.obs) {
     if (o.hit || g.hiding || Math.abs(o.z - g.p) > 1.35) continue;
     if (Math.abs(LANES[o.lane] - g.x) > 1.7) continue;
-    const h = o.type === "copier" ? 4.0 : 1.3;
+    const h = LOW_OBSTACLES.includes(o.type) ? 1.3 : 4.0;
     if (g.y >= h) continue;
     o.hit = true;
     if (g.boostT > 0) {
@@ -365,17 +374,17 @@ export function step(g: GameState, dt: number, input: Input): GameEvent[] {
     if (it.got || Math.abs(it.z - g.p) > 1.4) continue;
     if (Math.abs(LANES[it.lane] - g.x) > 1.7 || g.y > 3.2) continue;
     it.got = true;
-    if (it.type === "money") {
+    if (it.type === "gpu") {
       g.bonus += TUNE.MONEY;
-      ev.push({ type: "sfx", name: "money" }, { type: "pop", text: `월급봉투 +${TUNE.MONEY}`, tone: "good" });
-    } else if (it.type === "coffee") {
+      ev.push({ type: "sfx", name: "money" }, { type: "pop", text: `GPU 확보 +${TUNE.MONEY}`, tone: "good" });
+    } else if (it.type === "agent") {
       g.boostT = TUNE.COFFEE_T;
-      ev.push({ type: "sfx", name: "coffee" }, { type: "pop", text: "☕ 카페인 부스트!", tone: "good" });
+      ev.push({ type: "sfx", name: "coffee" }, { type: "pop", text: "🤖 Claude Code 에이전트 모드!", tone: "good" });
     } else {
       g.combo++;
       const v = TUNE.CLIP * Math.min(g.combo, 10);
       g.bonus += v;
-      ev.push({ type: "sfx", name: "clip", arg: g.combo }, { type: "pop", text: `+${v}${g.combo > 1 ? ` 콤보 x${g.combo}` : ""}`, tone: "good" });
+      ev.push({ type: "sfx", name: "clip", arg: g.combo }, { type: "pop", text: `+${v} ${it.label} 습득${g.combo > 1 ? ` x${g.combo}` : ""}`, tone: "good" });
     }
   }
 

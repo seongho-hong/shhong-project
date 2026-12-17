@@ -11,9 +11,10 @@ import { NAME_MAX, cleanName, fetchBoard } from "@/lib/leaderboard";
 
 const RULES = [
   { icon: "↔️", title: "차선 이동", body: "← → 키(휴대폰은 좌우 스와이프)로 3개 차선을 옮겨 장애물을 피합니다." },
-  { icon: "🦘", title: "점프", body: "Space(휴대폰은 화면 탭)로 서류 더미를 뛰어넘습니다." },
+  { icon: "🦘", title: "점프", body: "Space(휴대폰은 화면 탭)로 코드제로 같은 낮은 가전을 뛰어넘습니다. TV와 냉장고는 피해야 합니다." },
   { icon: "🙈", title: "일하는 척", body: "팀장이 돌아보면 ↓ 키(휴대폰은 아래 버튼)를 누르고 있어야 합니다." },
-  { icon: "🏃", title: "60초 안에 퇴근", body: "걸려도 시간만 늘어납니다. 늦더라도 출구까지 갈 수 있습니다." },
+  { icon: "🧠", title: "AI 기술 습득", body: "Claude 스킬, MCP, GPU를 주우면 점수가 오릅니다. 연속으로 먹으면 콤보입니다." },
+  { icon: "🚀", title: "60초 안에 탈출", body: "걸려도 시간만 늘어납니다. 늦더라도 문을 열고 창업에 성공할 수 있습니다." },
 ] as const;
 
 export function StartScreen({
@@ -40,8 +41,8 @@ export function StartScreen({
         <div className="h-64 w-full md:h-96" aria-hidden="true"><LazyShowcase /></div>
         <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 px-4 pt-5 text-center">
           <p className="rounded-full bg-background/80 px-3 py-1 text-xs font-semibold tracking-widest text-muted-foreground">OFFICE ESCAPE</p>
-          <h1 className="font-heading text-4xl font-extrabold tracking-tight text-foreground [text-shadow:0_3px_0_#fff] md:text-6xl">퇴근 눈치 게임</h1>
-          <p className="rounded-full bg-background/80 px-3 py-1 text-sm font-medium md:text-base">팀장이 등을 돌린 사이에 달려서 퇴근하세요</p>
+          <h1 className="font-heading text-4xl font-extrabold tracking-tight text-foreground [text-shadow:0_3px_0_#fff] md:text-6xl">김대리의 대탈출</h1>
+          <p className="rounded-full bg-background/80 px-3 py-1 text-sm font-medium md:text-base">팀장 몰래 회사를 탈출해 창업에 성공하세요</p>
         </div>
       </section>
 
@@ -60,7 +61,7 @@ export function StartScreen({
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">이름을 정하고 출근 도장 쾅</CardTitle>
+            <CardTitle className="text-lg">이름을 정하고 사직서 쾅</CardTitle>
             <CardDescription>순위에 보여 줄 이름입니다. 1자에서 {NAME_MAX}자까지 쓸 수 있습니다.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -85,15 +86,15 @@ export function StartScreen({
                   {name.trim().length === 0 ? "이름을 입력해 주세요." : `이름은 ${NAME_MAX}자까지 쓸 수 있습니다.`}
                 </p>
               )}
-              <Button type="submit" size="lg" disabled={!valid}>퇴근 시작</Button>
+              <Button type="submit" size="lg" disabled={!valid}>탈출 시작</Button>
             </form>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">오늘의 퇴근 순위</CardTitle>
-            <CardDescription>가장 먼저, 가장 아슬아슬하게 퇴근한 사람들입니다.</CardDescription>
+            <CardTitle className="text-lg">오늘의 탈출 순위</CardTitle>
+            <CardDescription>가장 먼저, 가장 아슬아슬하게 회사를 탈출한 사람들입니다.</CardDescription>
           </CardHeader>
           <CardContent>
             <Board state={board} limit={5} onRetry={retry} />

@@ -18,8 +18,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "퇴근 눈치 게임",
-  description: "팀장이 등을 돌린 사이에 달려서 퇴근하세요. 웃기고 아슬아슬한 3D 사무실 탈출 게임",
+  title: "김대리의 대탈출",
+  description: "팀장 몰래 회사를 탈출해 창업에 성공하세요. 웃기고 아슬아슬한 3D 사무실 탈출 게임",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
