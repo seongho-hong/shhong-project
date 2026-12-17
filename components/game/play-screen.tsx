@@ -8,6 +8,7 @@ import {
   TUNE, begin, createGame, jump, moveLane, remaining,
   type GameEvent, type GameState, type Input, type Result,
 } from "@/lib/game/engine";
+import { STARTUPS, type Startup } from "@/lib/game/startup";
 
 interface Hud {
   left: number; overtime: boolean; bonus: number; combo: number; hits: number; bumps: number;
@@ -34,8 +35,8 @@ function finaleCopy(r: Result) {
 }
 
 export function PlayScreen({
-  onResult, onExit,
-}: { onResult: (r: Result) => void; onExit: () => void }) {
+  startup = STARTUPS[0], onResult, onExit,
+}: { startup?: Startup; onResult: (r: Result) => void; onExit: () => void }) {
   const [game] = useState<GameState>(() => createGame());
   const inputRef = useRef<Input>({ hide: false });
   const [started, setStarted] = useState(false);
@@ -272,10 +273,11 @@ export function PlayScreen({
           {/* 속보 기사 */}
           <div className="animate-in slide-in-from-top-12 fill-mode-backwards absolute inset-x-3 top-4 mx-auto max-w-md rounded-2xl border-2 border-foreground/80 bg-white px-4 py-2 text-left shadow-xl delay-200 duration-500">
             <p className="text-[11px] font-black tracking-widest text-rose-600">📰 속보 · 사내 뉴스</p>
-            <p className="text-base font-black leading-snug md:text-lg">김대리, 퇴사 3초 만에 유니콘 등극 🦄</p>
+            <p className="text-sm font-black leading-snug sm:text-base md:text-lg">김대리, 퇴사 3초 만에 {startup.company} 창업 {startup.emoji}</p>
+            <p className="hidden text-xs font-semibold text-muted-foreground sm:block">“{startup.pitch}”로 유니콘 등극 🦄</p>
           </div>
 
-          <div className="absolute inset-x-0 top-24 flex flex-col items-center gap-2 px-4 text-center md:top-28">
+          <div className="absolute inset-x-0 top-28 flex flex-col items-center gap-2 px-4 text-center sm:top-24 md:top-28">
             <p className="animate-in zoom-in-50 whitespace-nowrap text-4xl font-black text-amber-300 duration-500 [text-shadow:0_4px_0_#3b2f4a] sm:text-6xl md:text-8xl">{copy.emoji} {copy.big}</p>
             <p className="animate-in fade-in fill-mode-backwards rounded-full bg-background/90 px-4 py-1 text-base font-bold delay-300 duration-500">{copy.sub}</p>
             <p className="animate-in fade-in slide-in-from-right-8 fill-mode-backwards mt-1 max-w-xs rounded-3xl border-2 border-foreground/80 bg-white px-4 py-2 text-base font-extrabold delay-1000 duration-500">
@@ -285,15 +287,15 @@ export function PlayScreen({
 
           {/* 투자 유치 도장과 대표이사 명함 */}
           <div
-            className="absolute bottom-28 right-4 rounded-xl border-4 bg-white/80 border-rose-600 px-3 py-1 text-xl font-black text-rose-600 md:right-10 md:text-3xl"
+            className="absolute bottom-28 right-4 whitespace-pre-line rounded-xl border-4 bg-white/80 border-rose-600 px-3 py-1 text-xl font-black text-rose-600 md:right-10 md:text-3xl"
             style={{ animation: "oeg-stamp 0.45s ease-out 0.9s backwards", transform: "rotate(-12deg)" }}
           >
-            시리즈 A<br />100억 유치!
+            {startup.funding}
           </div>
           <div className="animate-in slide-in-from-left-16 fill-mode-backwards absolute bottom-16 left-4 w-44 rounded-lg border-2 border-foreground/80 bg-[#fffaf0] px-3 py-2 text-left shadow-xl delay-700 duration-500 md:left-10 md:w-56">
-            <p className="text-[10px] font-bold text-muted-foreground">(주)탈출컴퍼니</p>
+            <p className="text-[10px] font-bold text-muted-foreground">{startup.emoji} {startup.company}</p>
             <p className="text-lg font-black">대표이사 김대리</p>
-            <p className="text-[10px] font-semibold text-muted-foreground">직원 1명(나) · 출근 시간 자유</p>
+            <p className="text-[10px] font-semibold text-muted-foreground">{startup.perk}</p>
           </div>
 
           <p className="absolute inset-x-0 bottom-5 mx-auto w-fit rounded-full bg-background/80 px-3 py-1 text-sm font-semibold">화면을 누르면 결과로 넘어갑니다</p>
