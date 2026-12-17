@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { LazyGameScene } from "@/components/game/scene-lazy";
+import { LazyBossCam, LazyGameScene } from "@/components/game/scene-lazy";
 import { sound } from "@/lib/game/audio";
 import {
   TUNE, begin, createGame, jump, moveLane, remaining,
@@ -16,7 +16,16 @@ interface Hud {
 interface Pop { id: number; text: string; tone: "good" | "bad" | "info" }
 
 const TONE = { good: "text-emerald-200", bad: "text-rose-200", info: "text-sky-100" } as const;
-const FINALE_MS = 3400;
+const FINALE_MS = 4200;
+
+/* 창업 성공 연출에 쏟아지는 그림. 위치와 박자는 매번 같게 고정해 둔다. */
+const RAIN_EMOJI = ["💸", "💰", "🚀", "🦄", "📈", "💎", "🎉", "🏆"];
+const RAIN = Array.from({ length: 22 }, (_, i) => ({
+  emoji: RAIN_EMOJI[i % RAIN_EMOJI.length],
+  left: (i * 37) % 96,
+  delay: ((i * 7) % 11) * 0.12,
+  dur: 2.2 + ((i * 5) % 7) * 0.18,
+}));
 
 function finaleCopy(r: Result) {
   if (r.left < 0) return { big: "창업 성공!", sub: "야근 끝에 겨우 문을 열고 나왔습니다", boss: "…어디 가요? 내일 출근은요?", emoji: "🌙" };
@@ -80,7 +89,7 @@ export function PlayScreen({
       const g = game;
       setHud({
         left: remaining(g), overtime: g.overtime, bonus: g.bonus, combo: g.combo, hits: g.hits, bumps: g.bumps,
-        mode: g.mode, phase: g.phase, progress: Math.min(1, g.p / (TUNE.LENGTH - 2)), boost: g.boostT > 0, hiding: g.hiding,
+        mode: g.mode, phase: g.phase, progress: Math.min(1, g.p / TUNE.DOOR), boost: g.boostT > 0, hiding: g.hiding,
         line: g.line, fake: g.fakeT > 0,
       });
     }, 80);
@@ -105,8 +114,8 @@ export function PlayScreen({
       if (game.won) { if (!e.repeat) exit(); return; }
       if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
       if (e.repeat) return;
-      if (e.code === "ArrowLeft" || e.code === "KeyA") { start(); moveLane(game, -1); }
-      else if (e.code === "ArrowRight" || e.code === "KeyD") { start(); moveLane(game, 1); }
+      if (e.code === "ArrowLeft" || e.code === "KeyA") { start(); moveLane(game, 1); }
+      else if (e.code === "ArrowRight" || e.code === "KeyD") { start(); moveLane(game, -1); }
       else if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") { start(); jump(game); }
       else if (e.code === "ArrowDown" || e.code === "KeyS") setHide(true);
     };
@@ -145,7 +154,7 @@ export function PlayScreen({
         if (game.won) { exit(); return; }
         const dx = e.clientX - s.x;
         const dy = e.clientY - s.y;
-        if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) { start(); moveLane(game, dx > 0 ? 1 : -1); }
+        if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) { start(); moveLane(game, dx > 0 ? -1 : 1); }
         else if (Math.abs(dx) < 20 && Math.abs(dy) < 20) { start(); jump(game); }
       }}
     >
@@ -188,6 +197,23 @@ export function PlayScreen({
         </button>
       </div>
 
+      {/* 팀장 캠: 멀리 있는 팀장의 상태를 구석 작은 창으로 보여 준다 */}
+      {!finale && (
+        <div
+          className={`pointer-events-none absolute right-3 top-20 flex w-28 flex-col items-center overflow-hidden rounded-xl border-2 shadow-lg transition-colors md:right-4 md:top-24 md:w-40 ${
+            danger ? "border-rose-600 bg-rose-100" : hud?.phase === "warn" ? "border-amber-500 bg-amber-100" : "border-foreground/80 bg-background/90"
+          }`}
+          role="status"
+          aria-label="팀장 캠"
+        >
+          <p className="w-full bg-foreground/80 px-2 py-0.5 text-[10px] font-bold tracking-wider text-background">● 팀장 캠</p>
+          <div className="h-24 w-full md:h-32" aria-hidden="true"><LazyBossCam game={game} /></div>
+          <p className="w-full py-1 text-center text-xs font-extrabold">
+            {danger ? "보는 중!" : hud?.phase === "warn" ? "돌아본다!" : "일하는 중"}
+          </p>
+        </div>
+      )}
+
       {/* 상태 배너와 팝업 */}
       {phaseBanner && (
         <div className="pointer-events-none absolute inset-x-0 top-24 flex justify-center px-4">
@@ -208,7 +234,7 @@ export function PlayScreen({
       {/* 시작 전 안내 */}
       {!started && (
         <div className="pointer-events-none absolute inset-x-0 top-1/2 flex flex-col items-center gap-2 px-4 text-center">
-          <p className="rounded-2xl bg-background/90 px-4 py-3 text-lg font-extrabold">← → 이동 · Space 점프<br />팀장이 돌아보면 ↓ 누르고 일하는 척!</p>
+          <p className="rounded-2xl bg-background/90 px-4 py-3 text-lg font-extrabold">← → 이동 · ↑ 점프 (Space)<br />팀장이 돌아보면 ↓ 누르고 일하는 척!</p>
           <p className="animate-pulse text-base font-bold [text-shadow:0_1px_0_#fff]">아무 키나 누르면 시작합니다</p>
         </div>
       )}
@@ -227,15 +253,50 @@ export function PlayScreen({
         </button>
       </div>
 
-      {/* 퇴근 연출 */}
+      {/* 창업 성공 연출 */}
       {finale && copy && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center">
-          <p className="animate-in zoom-in-50 text-6xl font-black text-amber-300 duration-500 [text-shadow:0_4px_0_#3b2f4a] md:text-8xl">{copy.emoji} {copy.big}</p>
-          <p className="animate-in fade-in rounded-full bg-background/90 px-4 py-1 text-base font-bold delay-300 duration-500">{copy.sub}</p>
-          <p className="animate-in fade-in slide-in-from-right-8 mt-6 max-w-xs rounded-3xl border-2 border-foreground/80 bg-white px-5 py-3 text-lg font-extrabold delay-700 duration-500">
-            팀장: “{copy.boss}”
-          </p>
-          <p className="absolute bottom-6 rounded-full bg-background/80 px-3 py-1 text-sm font-semibold">화면을 누르면 결과로 넘어갑니다</p>
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          {/* 투자금, 로켓, 유니콘이 쏟아진다 */}
+          {RAIN.map((r, i) => (
+            <span
+              key={i}
+              className="absolute top-0 text-3xl md:text-4xl"
+              style={{ left: `${r.left}%`, animation: `oeg-fall ${r.dur}s linear ${r.delay}s infinite backwards` }}
+              aria-hidden="true"
+            >
+              {r.emoji}
+            </span>
+          ))}
+          <span className="absolute left-0 top-0 text-6xl" style={{ animation: "oeg-fly 1.6s ease-in 0.3s backwards" }} aria-hidden="true">🚀</span>
+
+          {/* 속보 기사 */}
+          <div className="animate-in slide-in-from-top-12 fill-mode-backwards absolute inset-x-3 top-4 mx-auto max-w-md rounded-2xl border-2 border-foreground/80 bg-white px-4 py-2 text-left shadow-xl delay-200 duration-500">
+            <p className="text-[11px] font-black tracking-widest text-rose-600">📰 속보 · 사내 뉴스</p>
+            <p className="text-base font-black leading-snug md:text-lg">김대리, 퇴사 3초 만에 유니콘 등극 🦄</p>
+          </div>
+
+          <div className="absolute inset-x-0 top-24 flex flex-col items-center gap-2 px-4 text-center md:top-28">
+            <p className="animate-in zoom-in-50 whitespace-nowrap text-4xl font-black text-amber-300 duration-500 [text-shadow:0_4px_0_#3b2f4a] sm:text-6xl md:text-8xl">{copy.emoji} {copy.big}</p>
+            <p className="animate-in fade-in fill-mode-backwards rounded-full bg-background/90 px-4 py-1 text-base font-bold delay-300 duration-500">{copy.sub}</p>
+            <p className="animate-in fade-in slide-in-from-right-8 fill-mode-backwards mt-1 max-w-xs rounded-3xl border-2 border-foreground/80 bg-white px-4 py-2 text-base font-extrabold delay-1000 duration-500">
+              팀장: “{copy.boss}”
+            </p>
+          </div>
+
+          {/* 투자 유치 도장과 대표이사 명함 */}
+          <div
+            className="absolute bottom-28 right-4 rounded-xl border-4 bg-white/80 border-rose-600 px-3 py-1 text-xl font-black text-rose-600 md:right-10 md:text-3xl"
+            style={{ animation: "oeg-stamp 0.45s ease-out 0.9s backwards", transform: "rotate(-12deg)" }}
+          >
+            시리즈 A<br />100억 유치!
+          </div>
+          <div className="animate-in slide-in-from-left-16 fill-mode-backwards absolute bottom-16 left-4 w-44 rounded-lg border-2 border-foreground/80 bg-[#fffaf0] px-3 py-2 text-left shadow-xl delay-700 duration-500 md:left-10 md:w-56">
+            <p className="text-[10px] font-bold text-muted-foreground">(주)탈출컴퍼니</p>
+            <p className="text-lg font-black">대표이사 김대리</p>
+            <p className="text-[10px] font-semibold text-muted-foreground">직원 1명(나) · 출근 시간 자유</p>
+          </div>
+
+          <p className="absolute inset-x-0 bottom-5 mx-auto w-fit rounded-full bg-background/80 px-3 py-1 text-sm font-semibold">화면을 누르면 결과로 넘어갑니다</p>
         </div>
       )}
     </div>

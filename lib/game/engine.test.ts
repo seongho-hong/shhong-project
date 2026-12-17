@@ -220,7 +220,7 @@ describe("시간, 종료, 점수", () => {
     expect(g.overtime).toBe(true);
     expect(events.some((e) => e.type === "finish")).toBe(false);
 
-    g.p = TUNE.LENGTH - 2.2;
+    g.p = TUNE.DOOR - 0.2;
     const end = run(g, 0.5);
     const finish = end.find((e) => e.type === "finish");
     expect(g.mode).toBe("done");
@@ -234,7 +234,7 @@ describe("시간, 종료, 점수", () => {
     g.elapsed = 20;
     g.penalty = 3;
     g.bonus = 500;
-    g.p = TUNE.LENGTH - 2.2;
+    g.p = TUNE.DOOR - 0.2;
     const finish = run(g, 0.5).find((e) => e.type === "finish");
     expect(finish && finish.type === "finish").toBe(true);
     if (finish && finish.type === "finish") {
@@ -244,7 +244,23 @@ describe("시간, 종료, 점수", () => {
     }
   });
 
-  test("순수 주행은 약 17초 안에 끝난다(장애물 없이)", () => {
+  test("복도 끝에 닿아도 끝나지 않고, 가운데 차선으로 모여 문 앞까지 가야 성공한다", () => {
+    const g = freshRun();
+    g.phaseT = 999;
+    g.lane = 2;
+    g.x = LANES[2];
+    g.p = TUNE.LENGTH - 1;
+    const mid = run(g, 0.3);
+    expect(mid.some((e) => e.type === "finish")).toBe(false);
+    expect(g.mode).toBe("run");
+    expect(g.lane).toBe(1);
+    run(g, 2);
+    expect(g.mode).toBe("done");
+    expect(g.p).toBeGreaterThanOrEqual(TUNE.DOOR - 0.01);
+    expect(Math.abs(g.x)).toBeLessThan(0.5);
+  });
+
+  test("순수 주행은 약 18초 안에 끝난다(장애물 없이)", () => {
     const g = freshRun();
     g.phaseT = 999;
     run(g, 20);
