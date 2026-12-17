@@ -3,7 +3,7 @@
 /* 3D 사무실 장면. 외부 에셋 없이 three.js 기본 도형만 쓴다.
    게임 규칙은 lib/game/engine.ts가 맡고, 이 파일은 그 상태를 그리기만 한다. */
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
 
 import {
@@ -129,6 +129,7 @@ function Character({
   });
 
   return (
+    <Outlined width={0.045}>
     <group ref={root}>
       {/* 다리 */}
       <group ref={legL} position={[-0.3, 1.0, 0]}>
@@ -175,7 +176,52 @@ function Character({
         <boxGeometry args={[1.5, 0.9, 0.08]} /><Toon color="#90a4ae" />
       </mesh>
     </group>
+    </Outlined>
   );
+}
+
+/* ───────── 만화풍 외곽선 ─────────
+   툰 재질 메시마다 살짝 큰 뒷면 껍데기를 붙인다. 축마다 키우는 비율을 따로 잡아
+   크기가 다른 도형도 비슷한 두께의 테두리가 생긴다. */
+const OUTLINE_MAT = new THREE.MeshBasicMaterial({ color: "#2b2238", side: THREE.BackSide });
+const _box = new THREE.Box3();
+const _size = new THREE.Vector3();
+const _center = new THREE.Vector3();
+function useOutline(ref: MutableRefObject<THREE.Object3D | null>, width = 0.05) {
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const targets: THREE.Mesh[] = [];
+    root.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || o.userData.outline || o.userData.hasOutline) return;
+      if (!(o.material instanceof THREE.MeshToonMaterial) || o.material.transparent) return;
+      targets.push(o);
+    });
+    const hulls: THREE.Mesh[] = [];
+    for (const m of targets) {
+      m.geometry.computeBoundingBox();
+      _box.copy(m.geometry.boundingBox!);
+      _box.getSize(_size);
+      _box.getCenter(_center);
+      const hull = new THREE.Mesh(m.geometry, OUTLINE_MAT);
+      const s = (v: number) => (v + width * 2) / Math.max(v, 0.04);
+      hull.scale.set(s(_size.x), s(_size.y), s(_size.z));
+      hull.position.set(_center.x * (1 - hull.scale.x), _center.y * (1 - hull.scale.y), _center.z * (1 - hull.scale.z));
+      hull.userData.outline = true;
+      hull.raycast = () => {};
+      m.userData.hasOutline = true;
+      m.add(hull);
+      hulls.push(hull);
+    }
+    return () => {
+      for (const h of hulls) { h.parent!.userData.hasOutline = false; h.removeFromParent(); }
+    };
+  }, [ref, width]);
+}
+function Outlined({ width, children }: { width?: number; children: ReactNode }) {
+  const ref = useRef<THREE.Group>(null);
+  useOutline(ref, width);
+  return <group ref={ref}>{children}</group>;
 }
 
 function BlobShadow({ scale = 1 }: { scale?: number }) {
@@ -220,6 +266,7 @@ function Boss({ game, size = 1.55, compact = false }: { game: GameState; size?: 
   });
 
   return (
+    <Outlined width={0.035}>
     <group position={[BOSS_X, 0, BOSS_Z]} scale={size}>
       {/* 멀리서도 상태가 읽히는 표식(화면 크기 고정) */}
       {!compact && [away, warnT, look].map((t, i) => (
@@ -266,6 +313,69 @@ function Boss({ game, size = 1.55, compact = false }: { game: GameState; size?: 
           <mesh position={[0, -0.75, 0]}><sphereGeometry args={[0.16, 8, 8]} /><meshBasicMaterial color="#ffd600" /></mesh>
         </group>
       </group>
+    </group>
+    </Outlined>
+  );
+}
+
+/* ───────── 벽 포스터: 직장인이 웃을 만한 사내 표어 ───────── */
+const POSTERS = [
+  { emoji: "🏃", lines: ["칼퇴는", "죄가 아닙니다"], bg: "#ffe082", fg: "#3b2f4a" },
+  { emoji: "📄", lines: ["보고서는", "내일의 나에게"], bg: "#b3e5fc", fg: "#0d47a1" },
+  { emoji: "⏰", lines: ["회의는 짧게", "퇴근은 빠르게"], bg: "#c8e6c9", fg: "#1b5e20" },
+  { emoji: "👀", lines: ["팀장님", "뒤를 조심하라"], bg: "#ffcdd2", fg: "#b71c1c" },
+  { emoji: "💡", lines: ["꿈은 창업", "현실은 야근"], bg: "#e1bee7", fg: "#4a148c" },
+  { emoji: "🤖", lines: ["AI가 대신", "일해 줄 거야"], bg: "#ffccbc", fg: "#bf360c" },
+  { emoji: "✉️", lines: ["사직서 양식", "3층에 비치"], bg: "#fff9c4", fg: "#5d4037" },
+  { emoji: "☕", lines: ["오늘도", "무사히 퇴근"], bg: "#d7ccc8", fg: "#3e2723" },
+] as const;
+const posterCache = new Map<number, THREE.CanvasTexture>();
+function posterTexture(i: number) {
+  let tex = posterCache.get(i);
+  if (tex) return tex;
+  const p = POSTERS[i];
+  const c = document.createElement("canvas");
+  c.width = 384;
+  c.height = 512;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = p.bg;
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.strokeStyle = p.fg;
+  ctx.lineWidth = 14;
+  ctx.strokeRect(14, 14, c.width - 28, c.height - 28);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `150px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+  ctx.fillText(p.emoji, c.width / 2, 160);
+  ctx.fillStyle = p.fg;
+  ctx.font = `900 52px "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif`;
+  p.lines.forEach((ln, k) => ctx.fillText(ln, c.width / 2, 320 + k * 70));
+  tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  posterCache.set(i, tex);
+  return tex;
+}
+function Posters({ seniors }: { seniors: Senior[] }) {
+  // 창문 사이 빈 벽(z = 20, 36, ...)에 붙이고, 선배가 나오는 문 자리는 피한다.
+  const spots = useMemo(() => {
+    const out: { side: number; z: number; i: number }[] = [];
+    let i = 0;
+    for (let z = 20; z < L; z += 16) {
+      for (const side of [-1, 1]) {
+        if (seniors.some((s) => s.side === side && Math.abs(s.zd + 1.7 - z) < 4)) continue;
+        out.push({ side, z, i: i++ % POSTERS.length });
+      }
+    }
+    return out;
+  }, [seniors]);
+  return (
+    <group>
+      {spots.map(({ side, z, i }) => (
+        <group key={`${side}-${z}`} position={[side * (WALL_X - 0.08), 4.6, z]} rotation={[0, (-side * Math.PI) / 2, 0]}>
+          <mesh position={[0, 0, -0.03]}><planeGeometry args={[3.3, 4.3]} /><meshBasicMaterial color="#3b2f4a" /></mesh>
+          <mesh><planeGeometry args={[3.0, 4.0]} /><meshBasicMaterial map={posterTexture(i)} toneMapped={false} /></mesh>
+        </group>
+      ))}
     </group>
   );
 }
@@ -353,6 +463,7 @@ function Corridor({ seniors }: { seniors: Senior[] }) {
           </group>
         )),
       )}
+      <Posters seniors={seniors} />
       {/* 출구 쪽 마감 벽 */}
       <mesh position={[0, 5, END_Z]}><planeGeometry args={[WALL_X * 2, 10]} /><Toon color="#b9e3dc" /></mesh>
     </group>
@@ -468,7 +579,7 @@ function ObstacleView({ game, index }: { game: GameState; index: number }) {
   return (
     <group ref={ref} position={[LANES[o.lane], 0, o.z0]}>
       <BlobShadow scale={1.5} />
-      <ApplianceModel type={o.type} />
+      <Outlined width={0.06}><ApplianceModel type={o.type} /></Outlined>
       <group ref={tag} position={[0, low ? 2.6 : 4.9, 0]}>
         <TextSprite lines={lines} height={0.9} position={[0, 0, 0]} />
       </group>
@@ -506,6 +617,7 @@ function ItemView({ game, index }: { game: GameState; index: number }) {
     <group position={[LANES[it.lane], 0, it.z]}>
       <BlobShadow scale={0.5} />
       <group ref={ref} position={[0, 1.6, 0]}>
+        <Outlined width={0.04}>
         {it.type === "skill" && (
           <group>
             {/* 스킬 카드: 클로드 주황색 카드에 흰 줄 */}
@@ -529,9 +641,106 @@ function ItemView({ game, index }: { game: GameState; index: number }) {
             <mesh rotation={[0.9, 0.6, 0]}><torusGeometry args={[0.75, 0.04, 6, 24]} /><meshBasicMaterial color="#fff3e0" /></mesh>
           </group>
         )}
+        </Outlined>
         <ItemLabel text={it.label} color={it.type === "skill" ? "#ffe0b2" : it.type === "gpu" ? "#b9f6ca" : "#ffffff"} y={it.type === "agent" ? 1.4 : 0.9} />
       </group>
     </group>
+  );
+}
+
+/* ───────── 반짝이 파티클: 아이템을 먹거나 가전을 부수면 조각이 튄다 ───────── */
+const BURST_COLORS: Record<string, string[]> = {
+  skill: ["#ffb74d", "#fff3e0", "#d97757", "#ffe082"],
+  gpu: ["#76ff03", "#ffd54f", "#b9f6ca", "#ffffff"],
+  agent: ["#d97757", "#ffffff", "#ffe0b2", "#ff8a65"],
+  smash: ["#cfd8dc", "#ffd54f", "#ff8a65", "#90a4ae"],
+};
+const BURST_N = 160;
+const BURST_LIFE = 0.75;
+function Bursts({ game }: { game: GameState }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const partsRef = useRef(Array.from({ length: BURST_N }, () => ({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0 })));
+  const seen = useRef(new Set<string>());
+  const cursor = useRef(0);
+  const tmpRef = useRef(new THREE.Object3D());
+  const colRef = useRef(new THREE.Color());
+
+  // 색 버퍼를 첫 그리기 전에 만들어 두어야 재질이 인스턴스 색을 쓴다.
+  useEffect(() => {
+    const m = mesh.current;
+    if (!m) return;
+    const tmp = tmpRef.current;
+    const col = colRef.current;
+    tmp.scale.setScalar(0);
+    tmp.updateMatrix();
+    for (let i = 0; i < BURST_N; i++) { m.setColorAt(i, col.set("#ffffff")); m.setMatrixAt(i, tmp.matrix); }
+    m.instanceColor!.needsUpdate = true;
+    m.instanceMatrix.needsUpdate = true;
+    (m.material as THREE.Material).needsUpdate = true;
+  }, []);
+
+  useFrame((_, dt) => {
+    const m = mesh.current;
+    if (!m) return;
+    const parts = partsRef.current;
+    const tmp = tmpRef.current;
+    const col = colRef.current;
+    let recolor = false;
+    const spawn = (x: number, y: number, z: number, colors: string[], count: number, speed: number) => {
+      for (let i = 0; i < count; i++) {
+        const idx = cursor.current;
+        cursor.current = (idx + 1) % BURST_N;
+        const p = parts[idx];
+        const a = Math.random() * Math.PI * 2;
+        const r = speed * (0.4 + Math.random() * 0.6);
+        p.life = BURST_LIFE * (0.7 + Math.random() * 0.3);
+        p.x = x; p.y = y; p.z = z;
+        p.vx = Math.cos(a) * r;
+        p.vz = Math.sin(a) * r * 0.6;
+        p.vy = 3 + Math.random() * 5;
+        p.s = 0.16 + Math.random() * 0.14;
+        m.setColorAt(idx, col.set(colors[i % colors.length]));
+        recolor = true;
+      }
+    };
+    game.items.forEach((it, i) => {
+      const k = `i${i}`;
+      if (it.got && !seen.current.has(k)) {
+        seen.current.add(k);
+        spawn(LANES[it.lane], 1.8, it.z, BURST_COLORS[it.type], it.type === "skill" ? 14 : 26, it.type === "skill" ? 4 : 6);
+      }
+    });
+    game.obs.forEach((o, i) => {
+      const k = `o${i}`;
+      if (o.hit && !seen.current.has(k)) {
+        seen.current.add(k);
+        spawn(LANES[o.lane], 1.6, o.z0, BURST_COLORS.smash, 22, 6.5);
+      }
+    });
+    for (let i = 0; i < BURST_N; i++) {
+      const p = parts[i];
+      if (p.life > 0) {
+        p.life -= dt;
+        p.vy -= 16 * dt;
+        p.x += p.vx * dt; p.y = Math.max(0.1, p.y + p.vy * dt); p.z += p.vz * dt;
+        tmp.position.set(p.x, p.y, p.z);
+        tmp.rotation.set(p.life * 9, p.life * 7, 0);
+        tmp.scale.setScalar(p.s * Math.max(0, p.life / BURST_LIFE));
+      } else {
+        tmp.scale.setScalar(0);
+      }
+      tmp.updateMatrix();
+      m.setMatrixAt(i, tmp.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+    if (recolor) m.instanceColor!.needsUpdate = true;
+  });
+
+  return (
+    <instancedMesh ref={mesh} args={[undefined, undefined, BURST_N]} frustumCulled={false}>
+      <octahedronGeometry args={[1, 0]} />
+      <meshBasicMaterial toneMapped={false} />
+    </instancedMesh>
   );
 }
 
@@ -754,6 +963,7 @@ export default function GameScene({ game, inputRef, onEvents }: SceneProps) {
       {g.items.map((_, i) => <ItemView key={`i${i}`} game={game} index={i} />)}
       {g.seniors.map((_, i) => <SeniorView key={`s${i}`} game={game} index={i} />)}
       <Player game={game} />
+      <Bursts game={game} />
       <Confetti game={game} />
     </Canvas>
   );
