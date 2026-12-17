@@ -8,6 +8,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 const loading = () => <Skeleton className="size-full" />;
 
 export const LazyGameScene = dynamic(() => import("@/components/game/scene"), { ssr: false, loading });
+export const LazyBossCam = dynamic(() => import("@/components/game/scene").then((m) => m.BossCam), {
+  ssr: false,
+  loading,
+});
 export const LazyShowcase = dynamic(() => import("@/components/game/scene").then((m) => m.Showcase), {
   ssr: false,
   loading,

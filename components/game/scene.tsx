@@ -187,7 +187,7 @@ function BlobShadow({ scale = 1 }: { scale?: number }) {
 }
 
 /* ───────── 팀장(출구 옆 책상) ───────── */
-function Boss({ game, size = 1.55 }: { game: GameState; size?: number }) {
+function Boss({ game, size = 1.55, compact = false }: { game: GameState; size?: number; compact?: boolean }) {
   const body = useRef<THREE.Group>(null);
   const bang = useRef<THREE.Group>(null);
   const fan = useRef<THREE.Mesh>(null);
@@ -222,16 +222,18 @@ function Boss({ game, size = 1.55 }: { game: GameState; size?: number }) {
   return (
     <group position={[BOSS_X, 0, BOSS_Z]} scale={size}>
       {/* 멀리서도 상태가 읽히는 표식(화면 크기 고정) */}
-      {[away, warnT, look].map((t, i) => (
+      {!compact && [away, warnT, look].map((t, i) => (
         <sprite key={i} ref={(el) => { marks.current[i] = el; }} position={[0, 7.2, 0]} scale={[0.075 * t.aspect / size, 0.075 / size, 1]}>
           <spriteMaterial map={t.tex} transparent depthTest={false} sizeAttenuation={false} fog={false} />
         </sprite>
       ))}
       {/* 시야 부채꼴(바닥) */}
-      <mesh ref={fan} position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
-        <circleGeometry args={[60, 28, Math.PI / 2 - 0.42, 0.84]} />
-        <meshBasicMaterial ref={fanMat} color="#ff4d4d" transparent opacity={0.2} depthWrite={false} side={THREE.DoubleSide} />
-      </mesh>
+      {!compact && (
+        <mesh ref={fan} position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+          <circleGeometry args={[60, 28, Math.PI / 2 - 0.42, 0.84]} />
+          <meshBasicMaterial ref={fanMat} color="#ff4d4d" transparent opacity={0.2} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+      )}
       {/* 책상 */}
       <mesh position={[0, 1.2, 1.9]}><boxGeometry args={[4.0, 0.25, 1.8]} /><Toon color="#a1887f" /></mesh>
       <mesh position={[-1.7, 0.6, 1.9]}><boxGeometry args={[0.3, 1.2, 1.6]} /><Toon color="#8d6e63" /></mesh>
@@ -753,6 +755,32 @@ export default function GameScene({ game, inputRef, onEvents }: SceneProps) {
       {g.seniors.map((_, i) => <SeniorView key={`s${i}`} game={game} index={i} />)}
       <Player game={game} />
       <Confetti game={game} />
+    </Canvas>
+  );
+}
+
+/* ───────── 팀장 캠: 팀장 한 명만 가까이서 비추는 작은 장면 ───────── */
+function BossCamRig() {
+  useFrame((s) => {
+    s.camera.position.set(2.2, 5.2, -7.2);
+    s.camera.lookAt(0, 2.5, 0.8);
+  });
+  return null;
+}
+export function BossCam({ game }: { game: GameState }) {
+  return (
+    <Canvas dpr={[1, 1.5]} camera={{ fov: 42, near: 0.3, far: 80, position: [2.2, 5.2, -7.2] }} style={{ touchAction: "none" }}>
+      <color attach="background" args={["#dff1f5"]} />
+      <ambientLight intensity={1.5} />
+      <directionalLight position={[6, 14, -6]} intensity={1.6} />
+      <BossCamRig />
+      <group position={[-BOSS_X, 0, -BOSS_Z]}>
+        <Boss game={game} size={1.55} compact />
+      </group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
+        <planeGeometry args={[60, 60]} />
+        <Toon color="#f3d9b1" />
+      </mesh>
     </Canvas>
   );
 }

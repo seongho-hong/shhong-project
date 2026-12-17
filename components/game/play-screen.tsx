@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { LazyGameScene } from "@/components/game/scene-lazy";
+import { LazyBossCam, LazyGameScene } from "@/components/game/scene-lazy";
 import { sound } from "@/lib/game/audio";
 import {
   TUNE, begin, createGame, jump, moveLane, remaining,
@@ -191,17 +191,15 @@ export function PlayScreen({
       {/* 팀장 캠: 멀리 있는 팀장의 상태를 구석 작은 창으로 보여 준다 */}
       {!finale && (
         <div
-          className={`pointer-events-none absolute right-3 top-20 flex w-24 flex-col items-center rounded-xl border-2 px-2 py-1.5 shadow-lg transition-colors md:right-4 md:top-24 md:w-28 ${
+          className={`pointer-events-none absolute right-3 top-20 flex w-28 flex-col items-center overflow-hidden rounded-xl border-2 shadow-lg transition-colors md:right-4 md:top-24 md:w-40 ${
             danger ? "border-rose-600 bg-rose-100" : hud?.phase === "warn" ? "border-amber-500 bg-amber-100" : "border-foreground/80 bg-background/90"
           }`}
           role="status"
           aria-label="팀장 캠"
         >
-          <p className="text-[10px] font-bold tracking-wider text-muted-foreground">● 팀장 캠</p>
-          <p className={`text-4xl leading-none ${hud?.phase === "warn" ? "animate-bounce" : ""}`} aria-hidden="true">
-            {danger ? "👀" : hud?.phase === "warn" ? "❗" : "💻"}
-          </p>
-          <p className="mt-1 text-xs font-extrabold">
+          <p className="w-full bg-foreground/80 px-2 py-0.5 text-[10px] font-bold tracking-wider text-background">● 팀장 캠</p>
+          <div className="h-24 w-full md:h-32" aria-hidden="true"><LazyBossCam game={game} /></div>
+          <p className="w-full py-1 text-center text-xs font-extrabold">
             {danger ? "보는 중!" : hud?.phase === "warn" ? "돌아본다!" : "일하는 중"}
           </p>
         </div>
