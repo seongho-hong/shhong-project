@@ -66,7 +66,7 @@ export type SfxName =
   | "jump" | "land" | "clip" | "money" | "coffee" | "bump" | "smash" | "squeak" | "look"
   | "hide" | "near" | "caught" | "fake" | "fanfare" | "door" | "senior" | "sad";
 
-/** LG전자 가전 장애물. 낮은 것은 점프로 넘고, 높은 것은 차선을 바꿔 피한다. */
+/** 가전제품 장애물. 낮은 것은 점프로 넘고, 높은 것은 차선을 바꿔 피한다. */
 export type ObstacleType = "cordzero" | "standbyme" | "tv" | "fridge" | "washer" | "styler";
 export const LOW_OBSTACLES: readonly ObstacleType[] = ["cordzero", "standbyme"];
 export const OBSTACLE_NAME: Record<ObstacleType, string> = {
